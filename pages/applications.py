@@ -8,7 +8,8 @@ from PyQt6.QtWidgets import (
     QTableWidget,
     QHeaderView,
     QButtonGroup,
-    QFrame
+    QFrame,
+    QSizePolicy
 )
 
 from PyQt6.QtCore import Qt, QSize, QEvent
@@ -36,7 +37,22 @@ class ApplicationsPage(QWidget):
     def setup_ui(self):
 
         # Main layout
-        self.main_layout = QVBoxLayout(self)
+        outer_layout = QHBoxLayout(self)
+        outer_layout.setContentsMargins(0, 0, 0, 0)
+        outer_layout.setSpacing(0)
+
+        self.content = QWidget()
+        self.content.setMaximumWidth(1400)
+        self.content.setSizePolicy(
+            QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Expanding
+        )
+
+        outer_layout.addStretch(1)
+        outer_layout.addWidget(self.content, 1000)
+        outer_layout.addStretch(1)
+
+        self.main_layout = QVBoxLayout(self.content)
         self.main_layout.setContentsMargins(24, 8, 24, 12)
         self.main_layout.setSpacing(10)
 
@@ -78,13 +94,16 @@ class ApplicationsPage(QWidget):
 
         self.main_layout.addLayout(self.title_layout)
 
-        # Separator line
         self.separator = QFrame()
         self.separator.setFrameShape(QFrame.Shape.HLine)
         self.separator.setObjectName("separator")
 
         self.main_layout.addWidget(self.separator)
-        # Statistics cards
+
+        # ==========================
+        # STATISTICS CARDS
+        # ==========================
+
         self.stats_layout = QHBoxLayout()
         self.stats_layout.setSpacing(12)
 
@@ -110,6 +129,33 @@ class ApplicationsPage(QWidget):
         self.main_layout.addLayout(self.stats_layout)
 
         # ==========================
+        # APPLICATION RECORDS PANEL
+        # ==========================
+
+        self.records_panel = QFrame()
+        self.records_panel.setObjectName("recordsPanel")
+
+        self.records_layout = QVBoxLayout(
+            self.records_panel
+        )
+
+        self.records_layout.setContentsMargins(1, 1, 1, 1)
+        self.records_layout.setSpacing(0)
+
+        toolbar = QWidget()
+        toolbar.setObjectName("recordsToolbar")
+
+        toolbar_layout = QVBoxLayout(toolbar)
+        toolbar_layout.setContentsMargins(16, 12, 16, 0)
+        toolbar_layout.setSpacing(10)
+
+        heading = QLabel("Application Records")
+        heading.setObjectName("recordsHeading")
+
+        toolbar_layout.addWidget(heading)
+        self.records_layout.addWidget(toolbar)
+
+        # ==========================
         # SEARCH BAR
         # ==========================
 
@@ -120,7 +166,9 @@ class ApplicationsPage(QWidget):
         self.search_input.setPlaceholderText(
             "Search applications..."
         )
+
         self.search_input.setMinimumHeight(42)
+        self.search_input.setMaximumWidth(650)
         self.search_input.setClearButtonEnabled(True)
 
         self.search_btn = QPushButton("Search")
@@ -137,7 +185,31 @@ class ApplicationsPage(QWidget):
         self.search_layout.addWidget(self.search_input, 1)
         self.search_layout.addWidget(self.search_btn)
 
-        self.main_layout.addLayout(self.search_layout)
+        # Reset button - improved icon
+        self.reset_btn = QPushButton()
+        self.reset_btn.setObjectName("resetButton")
+        self.reset_btn.setFixedSize(42, 42)
+
+        self.reset_btn.setIcon(
+            QIcon(self.create_icon("reset", self.primary, 24))
+        )
+
+        self.reset_btn.setIconSize(QSize(22, 22))
+
+        self.reset_btn.setToolTip(
+            "Reset search and filters"
+        )
+
+        self.reset_btn.setAccessibleName(
+            "Reset search and filters"
+        )
+
+        self.reset_btn.clicked.connect(self.reset_filters)
+
+        self.search_layout.addWidget(self.reset_btn)
+        self.search_layout.addStretch(1)
+
+        toolbar_layout.addLayout(self.search_layout)
 
         # ==========================
         # FILTER BUTTONS
@@ -158,6 +230,11 @@ class ApplicationsPage(QWidget):
             "Mentor Meeting Not Defined"
         )
 
+        # Prevent filter text clipping
+        self.all_applications_btn.setMinimumWidth(140)
+        self.meeting_defined_btn.setMinimumWidth(200)
+        self.meeting_not_defined_btn.setMinimumWidth(230)
+
         self.filter_group = QButtonGroup(self)
         self.filter_group.setExclusive(True)
 
@@ -173,12 +250,18 @@ class ApplicationsPage(QWidget):
             button.setMinimumHeight(42)
             button.setCheckable(True)
 
+            button.setSizePolicy(
+                QSizePolicy.Policy.Preferred,
+                QSizePolicy.Policy.Fixed
+            )
+
             self.filter_group.addButton(button)
-            self.filter_layout.addWidget(button, 1)
+            self.filter_layout.addWidget(button)
 
         self.all_applications_btn.setChecked(True)
 
-        self.main_layout.addLayout(self.filter_layout)
+        self.filter_layout.addStretch(1)
+        toolbar_layout.addLayout(self.filter_layout)
 
         # ==========================
         # APPLICATIONS TABLE
@@ -215,7 +298,6 @@ class ApplicationsPage(QWidget):
         # ==========================
 
         self.empty_state = QWidget(self.table.viewport())
-
         self.empty_state.setObjectName("emptyState")
 
         self.empty_state.setAttribute(
@@ -223,22 +305,21 @@ class ApplicationsPage(QWidget):
         )
 
         self.empty_content = QVBoxLayout(self.empty_state)
-        self.empty_content.setSpacing(10)
+        self.empty_content.setSpacing(5)
+        self.empty_content.setContentsMargins(0, 0, 0, 0)
 
-        # Empty state icon
         self.empty_icon = QLabel()
         self.empty_icon.setObjectName("emptyIcon")
-        self.empty_icon.setFixedSize(72, 72)
+        self.empty_icon.setFixedSize(60, 60)
 
         self.empty_icon.setAlignment(
             Qt.AlignmentFlag.AlignCenter
         )
 
         self.empty_icon.setPixmap(
-            self.create_icon("inbox", self.primary, 38)
+            self.create_icon("inbox", self.primary, 36)
         )
 
-        # Empty state title
         self.empty_title = QLabel("No applications yet")
         self.empty_title.setObjectName("emptyTitle")
 
@@ -246,7 +327,6 @@ class ApplicationsPage(QWidget):
             Qt.AlignmentFlag.AlignCenter
         )
 
-        # Empty state description
         self.empty_description = QLabel(
             "Application records will appear here."
         )
@@ -259,7 +339,6 @@ class ApplicationsPage(QWidget):
             Qt.AlignmentFlag.AlignCenter
         )
 
-        # Center empty state elements
         self.empty_content.addStretch()
 
         self.empty_content.addWidget(
@@ -272,7 +351,6 @@ class ApplicationsPage(QWidget):
 
         self.empty_content.addStretch()
 
-        # Add empty state to table viewport
         self.empty_layout = QVBoxLayout(
             self.table.viewport()
         )
@@ -280,7 +358,6 @@ class ApplicationsPage(QWidget):
         self.empty_layout.setContentsMargins(0, 0, 0, 0)
         self.empty_layout.addWidget(self.empty_state)
 
-        # Update when table data changes
         self.table.model().rowsInserted.connect(
             self.update_empty_state
         )
@@ -292,52 +369,110 @@ class ApplicationsPage(QWidget):
         self.table.model().modelReset.connect(
             self.update_empty_state
         )
-        self.table.setMinimumHeight(200)
-        self.main_layout.addWidget(self.table, 1)
+
+        self.table.setMinimumHeight(170)
+
+        self.table.setSizePolicy(
+            QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Ignored
+        )
+
+        self.records_layout.addWidget(self.table, 1)
 
         # ==========================
-        # FOOTER
+        # PREFERENCES BUTTON
         # ==========================
 
-        self.return_layout = QHBoxLayout()
-
-        self.return_btn = QPushButton("Preferences")
-
+        self.return_btn = QPushButton()
         self.return_btn.setObjectName("returnButton")
-        self.return_btn.setMinimumHeight(36)
-        self.return_btn.setToolTip("Return to Preferences Screen")
+        self.return_btn.setFixedSize(40, 40)
+
+        self.return_btn.setAccessibleName(
+            "Return to Preferences Screen"
+        )
+
+        self.return_btn.setToolTip(
+            "Return to Preferences Screen"
+        )
 
         self.return_btn.setIcon(
-            QIcon(self.create_icon("arrow", "#475569"))
+            QIcon(self.create_icon("grid", self.primary))
         )
 
         self.return_btn.setIconSize(QSize(18, 18))
 
-        self.record_count = QLabel("0 applications")
-        self.record_count.setObjectName("recordCount")
-
         self.title_layout.addWidget(
-        self.return_btn,
-        alignment=Qt.AlignmentFlag.AlignVCenter)
-        self.return_layout.addStretch()
-        self.return_layout.addWidget(self.record_count)
+            self.return_btn,
+            alignment=Qt.AlignmentFlag.AlignVCenter
+        )
 
-        self.main_layout.addLayout(self.return_layout)
-
-        # Return navigation
         self.return_btn.clicked.connect(
             self.controller.show_preferences
         )
 
-        # Pointer cursor for all buttons
-        for button in self.findChildren(QPushButton):
+        # ==========================
+        # TABLE FOOTER
+        # ==========================
 
-            button.setCursor(
-                Qt.CursorShape.PointingHandCursor
+        self.return_layout = QHBoxLayout()
+
+        self.record_count = QLabel("0 applications")
+        self.record_count.setObjectName("recordCount")
+
+        footer = QWidget()
+        footer.setObjectName("recordsFooter")
+        footer.setLayout(self.return_layout)
+
+        self.return_layout.setContentsMargins(16, 6, 16, 6)
+
+        self.return_layout.addWidget(self.record_count)
+        self.return_layout.addStretch()
+
+        # Pagination
+        for direction in ("previous", "next"):
+
+            if direction == "next":
+
+                page_number = QLabel("1")
+                page_number.setObjectName("pageNumber")
+
+                self.return_layout.addWidget(page_number)
+
+            button = QPushButton()
+            button.setObjectName("paginationButton")
+            button.setFixedSize(28, 28)
+
+            button.setIcon(
+                QIcon(
+                    self.create_icon(direction, "#94A3B8")
+                )
             )
 
+            button.setEnabled(False)
+
+            button.setAccessibleName(
+                direction + " page"
+            )
+
+            self.return_layout.addWidget(button)
+
+        self.records_layout.addWidget(footer)
+        self.main_layout.addWidget(self.records_panel, 1)
+
+        # Pointer cursor
+        for button in self.findChildren(QPushButton):
+
+            if button.isEnabled():
+                button.setCursor(
+                    Qt.CursorShape.PointingHandCursor
+                )
+
         self.update_empty_state()
-        # Connect statistics cards to filter buttons
+
+        # ==========================
+        # CARD AND FILTER CONNECTIONS
+        # ==========================
+
         self.card_filter_map = {
             self.total_card: self.all_applications_btn,
             self.defined_card: self.meeting_defined_btn,
@@ -349,91 +484,40 @@ class ApplicationsPage(QWidget):
 
         self.update_stat_cards()
 
-    # ==========================
-    # CUSTOM ICONS
-    # ==========================
-
     def create_stat_card(self, title, value, icon, color, background):
-
         card = QFrame()
-        card.setFixedHeight(72)
-
-        card.setStyleSheet("""
-            QFrame {
-                background-color: #FFFFFF;
-                border: 1px solid #E2E8F0;
-                border-radius: 12px;
-            }
-        """)
-
-        # Horizontal card layout
+        card.setObjectName("statCard")
+        card.setFixedHeight(90)
+        card.setProperty("accent", color)
         layout = QHBoxLayout(card)
-        layout.setContentsMargins(12, 8, 12, 8)
-        layout.setSpacing(12)
-
-        # Icon
-        icon_label = QLabel()
-        icon_label.setFixedSize(40, 40)
-        icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        icon_label.setPixmap(
-            self.create_icon(icon, color, 24)
-        )
-
-        icon_label.setStyleSheet(f"""
-            background-color: {background};
-            border: none;
-            border-radius: 9px;
-        """)
-
-        # Text layout
+        layout.setContentsMargins(14, 8, 14, 8)
+        layout.setSpacing(8)
         text_layout = QVBoxLayout()
         text_layout.setSpacing(2)
-
-        count_label = QLabel(value)
-
-        count_label.setStyleSheet("""
-            font-size: 24px;
-            font-weight: bold;
-            color: #0F172A;
-            border: none;
-        """)
-
         title_label = QLabel(title)
-
-        title_label.setStyleSheet("""
-            font-size: 12px;
-            color: #64748B;
-            border: none;
-        """)
-
-        text_layout.addWidget(count_label)
+        title_label.setStyleSheet("font-size: 14px; color: #64748B; background: transparent;")
+        count_label = QLabel(value)
+        count_label.setStyleSheet("font-size: 32px; font-weight: bold; color: #0F172A; background: transparent;")
         text_layout.addWidget(title_label)
-
+        text_layout.addWidget(count_label)
+        layout.addLayout(text_layout, 1)
+        icon_label = QLabel()
+        icon_label.setFixedSize(42, 42)
+        icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        icon_label.setPixmap(self.create_icon(icon, color, 26))
+        icon_label.setStyleSheet(f"background-color: {background}; border-radius: 9px;")
         layout.addWidget(icon_label)
-        layout.addLayout(text_layout)
-        layout.addStretch()
         card.setCursor(Qt.CursorShape.PointingHandCursor)
-        card.setObjectName("statCard")
-        card.installEventFilter(self)
-
         card.setToolTip(f"Show {title.lower()}")
-
-        for label in card.findChildren(QLabel):
-            label.setAttribute(
-                Qt.WidgetAttribute.WA_TransparentForMouseEvents
-            )
-        card.setCursor(Qt.CursorShape.PointingHandCursor)
-        card.setObjectName("statCard")
         card.installEventFilter(self)
-
-        card.setToolTip(f"Show {title.lower()}")
-
         for label in card.findChildren(QLabel):
-            label.setAttribute(
-                Qt.WidgetAttribute.WA_TransparentForMouseEvents
-            )            
+            label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         return card
+
+    def reset_filters(self):
+        self.search_input.clear()
+        self.all_applications_btn.click()
+
     def eventFilter(self, obj, event):
 
         if event.type() == QEvent.Type.MouseButtonRelease:
@@ -449,31 +533,25 @@ class ApplicationsPage(QWidget):
         return super().eventFilter(obj, event)
 
     def update_stat_cards(self, *args):
-
         for card, button in self.card_filter_map.items():
-
-            if button.isChecked():
-
-                border = "#0F766E"
-                background = "#F0FDFA"
-
-            else:
-
-                border = "#E2E8F0"
-                background = "#FFFFFF"
-
+            accent = card.property("accent")
+            border = accent if button.isChecked() else BORDER
+            hover_background = "#F0FDFA" if button.isChecked() else "#F8FAFC"
+            background = "#F0FDFA" if button.isChecked() else CARD
             card.setStyleSheet(f"""
                 QFrame#statCard {{
                     background-color: {background};
-                    border: 2px solid {border};
-                    border-radius: 12px;
+                    border: 1px solid {border};
+                    border-top: 3px solid {accent};
+                    border-radius: 10px;
                 }}
-
                 QFrame#statCard:hover {{
-                    background-color: #F0FDFA;
-                    border-color: #0D9488;
+                    background-color: {hover_background};
+                    border-color: {border};
+                    border-top: 3px solid {accent};
                 }}
             """)
+
     def create_status_badge(self, status):
 
         status_colors = {
@@ -600,6 +678,25 @@ class ApplicationsPage(QWidget):
             painter.drawLine(12, 6, 12, 12)
             painter.drawLine(12, 12, 16, 15)
 
+        elif icon_type == "grid":
+            for x in (3, 13):
+                for y in (3, 13):
+                    painter.drawRoundedRect(x, y, 8, 8, 1, 1)
+        elif icon_type == "reset":
+            painter.drawArc(
+                4, 4, 16, 16,
+                0, 300 * 16
+            )
+
+            painter.drawLine(20, 12, 20, 5)
+            painter.drawLine(20, 12, 13, 12)
+        elif icon_type == "previous":
+            painter.drawLine(15, 5, 8, 12)
+            painter.drawLine(8, 12, 15, 19)
+        elif icon_type == "next":
+            painter.drawLine(9, 5, 16, 12)
+            painter.drawLine(16, 12, 9, 19)
+
         painter.end()
 
         return pixmap
@@ -615,7 +712,7 @@ class ApplicationsPage(QWidget):
         self.empty_state.setVisible(count == 0)
 
         self.record_count.setText(
-            f"{count} applications"
+            f"Showing {count} of {count} applications"
         )
 
     # ==========================
@@ -682,37 +779,55 @@ class ApplicationsPage(QWidget):
                 background-color: {self.pressed};
             }}
 
-            QPushButton#filterButton {{
+            QFrame#recordsPanel {{
                 background-color: {CARD};
+                border: 1px solid {BORDER};
+                border-radius: 12px;
+            }}
+            QWidget#recordsToolbar, QWidget#recordsFooter {{
+                background-color: transparent;
+            }}
+            QLabel#recordsHeading {{
+                font-size: 16px;
+                font-weight: bold;
                 color: {TEXT};
+            }}
+            QPushButton#filterButton {{
+                background-color: transparent;
+                color: {SECONDARY_TEXT};
+                border: none;
+                border-bottom: 3px solid transparent;
+                padding: 0px 10px;
+                font-size: 13px;
+            }}
+            QPushButton#filterButton:hover {{
+                color: {self.primary};
+                background-color: {self.light_accent};
+            }}
+            QPushButton#filterButton:checked {{
+                color: {self.primary};
+                font-weight: bold;
+                border-bottom: 3px solid {self.primary};
+            }}
+            QPushButton#filterButton:pressed {{
+                background-color: #CCFBF1;
+            }}
+            QPushButton#resetButton, QPushButton#paginationButton {{
+                background-color: {CARD};
                 border: 1px solid {BORDER};
                 border-radius: 8px;
-                font-weight: 500;
-                padding: 0px 8px;
             }}
-
-            QPushButton#filterButton:hover {{
-                background-color: {self.light_accent};
-                border-color: {self.primary};
-            }}
-
-            QPushButton#filterButton:checked {{
-                background-color: {self.primary};
-                color: white;
-                border-color: {self.primary};
-            }}
-
-            QPushButton#filterButton:pressed {{
-                background-color: {self.pressed};
-                color: white;
-            }}
+            QPushButton#resetButton:hover {{ background-color: {self.light_accent}; }}
+            QPushButton#resetButton:pressed {{ background-color: #CCFBF1; }}
+            QPushButton#paginationButton:disabled {{ background-color: #F8FAFC; }}
+            QLabel#pageNumber {{ color: {SECONDARY_TEXT}; padding: 0 6px; }}
+            QWidget#recordsFooter {{ border-top: 1px solid {BORDER}; }}
 
             QTableWidget {{
                 background-color: {CARD};
                 alternate-background-color: {BACKGROUND};
                 color: {TEXT};
-                border: 1px solid {BORDER};
-                border-radius: 12px;
+                border: none;
                 selection-background-color: #CCFBF1;
                 selection-color: {TEXT};
             }}
@@ -737,7 +852,7 @@ class ApplicationsPage(QWidget):
 
             QLabel#emptyIcon {{
                 background-color: {self.light_accent};
-                border-radius: 36px;
+                border-radius: 30px;
             }}
 
             QLabel#emptyTitle {{
@@ -763,7 +878,7 @@ class ApplicationsPage(QWidget):
                 color: {TEXT};
                 border: 1px solid {BORDER};
                 border-radius: 8px;
-                padding: 0px 16px;
+                padding: 0px;
             }}
 
             QPushButton#returnButton:hover {{
