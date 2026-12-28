@@ -34,7 +34,7 @@ class MainWindow(QMainWindow):
         self.setStyleSheet(MAIN_STYLE)
 
         # Temporary user role
-        self.is_admin = False
+        self.is_admin = True    
 
         self.setup_ui()
         self.show_page("preferences")
