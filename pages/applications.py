@@ -301,12 +301,11 @@ class ApplicationsPage(QWidget):
 
         self.return_layout = QHBoxLayout()
 
-        self.return_btn = QPushButton(
-            "Return to Preferences Screen"
-        )
+        self.return_btn = QPushButton("Preferences")
 
         self.return_btn.setObjectName("returnButton")
-        self.return_btn.setMinimumHeight(42)
+        self.return_btn.setMinimumHeight(36)
+        self.return_btn.setToolTip("Return to Preferences Screen")
 
         self.return_btn.setIcon(
             QIcon(self.create_icon("arrow", "#475569"))
@@ -317,7 +316,9 @@ class ApplicationsPage(QWidget):
         self.record_count = QLabel("0 applications")
         self.record_count.setObjectName("recordCount")
 
-        self.return_layout.addWidget(self.return_btn)
+        self.title_layout.addWidget(
+        self.return_btn,
+        alignment=Qt.AlignmentFlag.AlignVCenter)
         self.return_layout.addStretch()
         self.return_layout.addWidget(self.record_count)
 
