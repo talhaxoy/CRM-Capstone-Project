@@ -26,6 +26,7 @@ class Header(QFrame):
 
         self.setup_ui()
         self.set_title("Preferences")
+        self.set_role(False)
 
     def setup_ui(self):
 
@@ -55,6 +56,8 @@ class Header(QFrame):
         # Current page icon and title
         self.page_icon = QLabel()
         self.title = QLabel("Preferences")
+        self.role_badge = QLabel("USER")
+        self.role_badge.setObjectName("roleBadge")
 
         layout.addWidget(self.home_icon)
         layout.addWidget(self.workspace)
@@ -62,6 +65,7 @@ class Header(QFrame):
         layout.addWidget(self.page_icon)
         layout.addWidget(self.title)
         layout.addStretch()
+        layout.addWidget(self.role_badge)
 
         self.setStyleSheet("""
             QFrame#topHeader {
@@ -72,6 +76,26 @@ class Header(QFrame):
             QLabel {
                 background-color: transparent;
                 border: none;
+            }
+
+            QLabel#roleBadge {
+                border-radius: 9px;
+                padding: 2px 8px;
+                min-height: 18px;
+                font-size: 10px;
+                font-weight: 700;
+            }
+
+            QLabel#roleBadge[role="user"] {
+                color: #4338CA;
+                background-color: #EEF2FF;
+                border: 1px solid #C7D2FE;
+            }
+
+            QLabel#roleBadge[role="admin"] {
+                color: #6D28D9;
+                background-color: #F3E8FF;
+                border: 1px solid #DDD6FE;
             }
         """)
 
@@ -92,6 +116,15 @@ class Header(QFrame):
         self.page_icon.setPixmap(
             self.create_icon(icon, color)
         )
+
+
+    def set_role(self, is_admin):
+        role = "admin" if is_admin else "user"
+        self.role_badge.setText("ADMIN" if is_admin else "USER")
+        self.role_badge.setProperty("role", role)
+        self.role_badge.style().unpolish(self.role_badge)
+        self.role_badge.style().polish(self.role_badge)
+        self.role_badge.update()
 
     def create_icon(self, icon_type, color, size=16):
 
