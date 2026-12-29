@@ -1,4 +1,4 @@
-from PyQt6.QtWidgets import QWidget, QHeaderView
+from PyQt6.QtWidgets import QWidget, QHeaderView, QTableWidgetItem
 from pages.ui_admin import Ui_Form
 ADMIN_COLOR = "#4F46E5"
 
@@ -24,6 +24,8 @@ class AdminPage(QWidget):
             
             QHeaderView.ResizeMode.Stretch
         )
+        table.verticalHeader().hide()
+        self.ui.event_btn.clicked.connect(self.show_events)
         self.setStyleSheet(f"""
             QLabel {{
                 font-size: 28px;
@@ -53,3 +55,16 @@ class AdminPage(QWidget):
                 font-weight: bold;
             }}
         """)
+    def show_events(self):
+        # Sample data, Google Calendar comes later
+        events = [
+            ["Mentor Meeting", "2027-01-05 14:00", "student1@example.com", "admin@example.com"],
+            ["Interview", "2027-01-06 10:30", "student2@example.com", "admin@example.com"],
+        ]
+
+        table = self.ui.event_table
+        table.setRowCount(len(events))
+
+        for row, event in enumerate(events):
+            for column, text in enumerate(event):
+                table.setItem(row, column, QTableWidgetItem(text))
