@@ -23,6 +23,16 @@ class Sidebar(QFrame):
         self.admin_btn = QPushButton("Admin")
         self.logout_btn = QPushButton("Logout")
 
+        for button in (
+            self.preferences_btn,
+            self.applications_btn,
+            self.mentor_btn,
+            self.interviews_btn,
+            self.admin_btn,
+            self.logout_btn,
+        ):
+            button.setObjectName("sidebarButton")
+
         layout.addWidget(self.logo)
         layout.addWidget(self.preferences_btn)
         layout.addWidget(self.applications_btn)
@@ -47,3 +57,25 @@ class Sidebar(QFrame):
                 color: white;
             }}
         """)
+
+    def set_active_page(self, page_name):
+        active_button = {
+            "preferences": self.preferences_btn,
+            "preferences_admin": self.preferences_btn,
+            "applications": self.applications_btn,
+            "mentor_interview": self.mentor_btn,
+            "interviews": self.interviews_btn,
+            "admin": self.admin_btn,
+        }.get(page_name)
+
+        for button in (
+            self.preferences_btn,
+            self.applications_btn,
+            self.mentor_btn,
+            self.interviews_btn,
+            self.admin_btn,
+        ):
+            button.setProperty("active", button is active_button)
+            button.style().unpolish(button)
+            button.style().polish(button)
+            button.update()
