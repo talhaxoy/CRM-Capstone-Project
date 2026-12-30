@@ -128,15 +128,15 @@ class MainWindow(QMainWindow):
         # Update header
         title = page_name.replace("_", " ").title()
         self.header.set_title(title)
+        self.header.set_role(self.is_admin)
+
+        # Update sidebar
+        self.sidebar.set_role(self.is_admin)
+        self.sidebar.set_active_page(page_name)
 
         # Hide sidebar and header on login page
         self.sidebar.setVisible(page_name != "login")
         self.header.setVisible(page_name != "login")
-
-        # Show admin button only for admins
-        self.sidebar.admin_btn.setVisible(self.is_admin)
-
-    # Navigate according to user role
     def show_preferences(self):
 
         if self.is_admin:
