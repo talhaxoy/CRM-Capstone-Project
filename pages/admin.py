@@ -1,6 +1,6 @@
-from PyQt6.QtWidgets import QWidget, QHeaderView, QTableWidgetItem
+from PyQt6.QtWidgets import QWidget, QHeaderView, QTableWidgetItem, QLabel
 from pages.ui_admin import Ui_Form
-ADMIN_COLOR = "#4F46E5"
+ADMIN_COLOR = "#7C3AED"
 
 
 class AdminPage(QWidget):
@@ -16,7 +16,7 @@ class AdminPage(QWidget):
             lambda: self.controller.show_page("preferences_admin")
         )
         table = self.ui.event_table
-        table.setColumnCount(4)
+        table.setColumnCount(4) 
         table.setHorizontalHeaderLabels(
             ["Event", "Start Time", "Participant Email", "Organizer Email"]
         )
@@ -26,33 +26,68 @@ class AdminPage(QWidget):
         )
         table.verticalHeader().hide()
         self.ui.event_btn.clicked.connect(self.show_events)
+                # Short text under the title
+        subtitle = QLabel("Manage emails and event records.")
+        subtitle.setObjectName("subtitle")
+        self.ui.verticalLayout.insertWidget(1, subtitle)       
+               
+               
+               
+                # Space around the page
+        self.ui.verticalLayout.setContentsMargins(24, 8, 24, 12)
+        self.ui.verticalLayout.setSpacing(16)
+
+        # Small buttons instead of full width
+        self.ui.mail_btn.setMinimumWidth(160)
+        self.ui.event_btn.setMinimumWidth(160)
+        self.ui.exit_btn.setMinimumWidth(160)
+        self.ui.horizontalLayout.addStretch()
+        self.ui.horizontalLayout_2.addStretch()
+        
         self.setStyleSheet(f"""
-            QLabel {{
+            QLabel#pageTitle {{
                 font-size: 28px;
                 font-weight: bold;
+                color: {ADMIN_COLOR};
+            }}
+                        QLabel#subtitle {{
+                color: #64748B;
             }}
             QPushButton {{
-                background-color: {ADMIN_COLOR};
-                color: white;
+                background-color: #F5F3FF;
+                color: {ADMIN_COLOR};
+                border: 1px solid #C4B5FD;
                 border-radius: 8px;
                 padding: 12px;
+                font-weight: bold;
             }}
-                        QPushButton:hover {{
-                background-color: #4338CA;
+            QPushButton:hover {{
+                background-color: #EDE9FE;
             }}
             QPushButton:pressed {{
-                background-color: #3730A3;
+                background-color: #DDD6FE;
             }}
             QTableWidget {{
                 background-color: white;
                 border: 1px solid #E2E8F0;
             }}
-                        QHeaderView::section {{
-                background-color: #E2E8F0;
-                color: #0F172A;
+                QHeaderView::section {{
+                background-color: #F5F3FF;
+                color: {ADMIN_COLOR};
                 border: none;
-                padding: 8px;
+                border-bottom: 2px solid #C4B5FD;
+                padding: 10px;
                 font-weight: bold;
+            }}
+            QPushButton#return_btn, QPushButton#exit_btn {{
+                background-color: white;
+                color: #0F172A;
+                border: 1px solid #E2E8F0;
+                font-weight: bold;
+            }}
+            QPushButton#return_btn:hover, QPushButton#exit_btn:hover {{
+                background-color: #F5F3FF;
+                border-color: #C4B5FD;
             }}
         """)
     def show_events(self):
