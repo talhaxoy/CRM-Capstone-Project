@@ -29,7 +29,6 @@ class MainWindow(QMainWindow):
         super().__init__()
 
         self.setWindowTitle("Nexus CRM")
-        self.resize(1200, 750)
         self.setMinimumSize(900, 600)
         self.setStyleSheet(MAIN_STYLE)
 
@@ -157,6 +156,18 @@ if __name__ == "__main__":
     app = QApplication(sys.argv)
 
     window = MainWindow()
+
+    screen = window.screen().availableGeometry()
+
+    width = int(screen.width() * 0.85)
+    height = int(screen.height() * 0.85)
+
+    window.resize(width, height)
+
+    x = screen.x() + (screen.width() - window.width()) // 2
+    y = screen.y() + (screen.height() - window.height()) // 2
+
+    window.move(x, y)
     window.show()
 
     sys.exit(app.exec())
