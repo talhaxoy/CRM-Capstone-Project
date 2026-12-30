@@ -1107,4 +1107,4 @@ class LoginPage(QWidget):
         )
 
         self.error_label.clear()
-        self.error_label.hide()
+        self.error_label.hide() 
