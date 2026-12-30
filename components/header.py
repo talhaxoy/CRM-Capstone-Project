@@ -1,4 +1,6 @@
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
+from PyQt6.QtGui import QPixmap, QPainter, QPen, QColor
+from PyQt6.QtCore import Qt
 
 
 class Header(QFrame):
@@ -6,7 +8,18 @@ class Header(QFrame):
     def __init__(self):
         super().__init__()
 
+        self.setObjectName("topHeader")
         self.setFixedHeight(65)
+
+        self.page_styles = {
+            "Preferences": ("settings", "#4F46E5"),
+            "Preferences Admin": ("settings", "#7C3AED"),
+            "Applications": ("folder", "#0F766E"),
+            "Mentor Interview": ("users", "#2563EB"),
+            "Interviews": ("calendar", "#B45309"),
+            "Admin": ("shield", "#7C3AED")
+        }
+
         self.setup_ui()
         self.set_title("Preferences")
         self.set_role(False)
@@ -15,14 +28,17 @@ class Header(QFrame):
 
         layout = QHBoxLayout(self)
 
+        self.page_icon = QLabel()
+        self.page_icon.setFixedSize(20, 20)
+
         self.title = QLabel("Preferences")
         self.role_badge = QLabel("USER")
         self.role_badge.setObjectName("roleBadge")
 
+        layout.addWidget(self.page_icon)
         layout.addWidget(self.title)
         layout.addStretch()
         layout.addWidget(self.role_badge)
-
         self.setStyleSheet("""
             QFrame#topHeader {
                 background-color: #FFFFFF;
