@@ -9,10 +9,10 @@ from PyQt6.QtWidgets import (
     QHeaderView,
     QButtonGroup,
     QFrame,
-    QSizePolicy
+    QSizePolicy, QMenu, QAbstractItemView
 )
 
-from PyQt6.QtCore import Qt, QSize, QEvent
+from PyQt6.QtCore import Qt, QSize
 from PyQt6.QtGui import QIcon, QPixmap, QPainter, QPen, QColor
 
 from styles import BACKGROUND, CARD, TEXT, SECONDARY_TEXT, BORDER
@@ -42,7 +42,7 @@ class ApplicationsPage(QWidget):
         outer_layout.setSpacing(0)
 
         self.content = QWidget()
-        self.content.setMaximumWidth(1400)
+        self.content.setMaximumWidth(16777215)
         self.content.setSizePolicy(
             QSizePolicy.Policy.Expanding,
             QSizePolicy.Policy.Expanding
@@ -53,7 +53,7 @@ class ApplicationsPage(QWidget):
         outer_layout.addStretch(1)
 
         self.main_layout = QVBoxLayout(self.content)
-        self.main_layout.setContentsMargins(24, 8, 24, 12)
+        self.main_layout.setContentsMargins(16, 8, 16, 10)
         self.main_layout.setSpacing(10)
 
         # ==========================
@@ -61,17 +61,17 @@ class ApplicationsPage(QWidget):
         # ==========================
 
         self.title_layout = QHBoxLayout()
-        self.title_layout.setSpacing(14)
+        self.title_layout.setSpacing(10)
 
         self.title_icon = QLabel()
         self.title_icon.setObjectName("titleIcon")
-        self.title_icon.setFixedSize(48, 48)
+        self.title_icon.setFixedSize(32, 32)
         self.title_icon.setAlignment(
             Qt.AlignmentFlag.AlignCenter
         )
 
         self.title_icon.setPixmap(
-            self.create_icon("folder", self.primary, 28)
+            self.create_icon("folder", self.primary, 22)
         )
 
         self.title_text_layout = QVBoxLayout()
@@ -101,34 +101,6 @@ class ApplicationsPage(QWidget):
         self.main_layout.addWidget(self.separator)
 
         # ==========================
-        # STATISTICS CARDS
-        # ==========================
-
-        self.stats_layout = QHBoxLayout()
-        self.stats_layout.setSpacing(12)
-
-        self.total_card = self.create_stat_card(
-            "Total Applications", "0",
-            "users", "#0F766E", "#CCFBF1"
-        )
-
-        self.defined_card = self.create_stat_card(
-            "Meeting Defined", "0",
-            "calendar", "#15803D", "#DCFCE7"
-        )
-
-        self.pending_card = self.create_stat_card(
-            "Meeting Pending", "0",
-            "clock", "#B45309", "#FEF3C7"
-        )
-
-        self.stats_layout.addWidget(self.total_card, 1)
-        self.stats_layout.addWidget(self.defined_card, 1)
-        self.stats_layout.addWidget(self.pending_card, 1)
-
-        self.main_layout.addLayout(self.stats_layout)
-
-        # ==========================
         # APPLICATION RECORDS PANEL
         # ==========================
 
@@ -146,13 +118,9 @@ class ApplicationsPage(QWidget):
         toolbar.setObjectName("recordsToolbar")
 
         toolbar_layout = QVBoxLayout(toolbar)
-        toolbar_layout.setContentsMargins(16, 12, 16, 0)
+        toolbar_layout.setContentsMargins(10, 8, 10, 8)
         toolbar_layout.setSpacing(10)
 
-        heading = QLabel("Application Records")
-        heading.setObjectName("recordsHeading")
-
-        toolbar_layout.addWidget(heading)
         self.records_layout.addWidget(toolbar)
 
         # ==========================
@@ -160,21 +128,23 @@ class ApplicationsPage(QWidget):
         # ==========================
 
         self.search_layout = QHBoxLayout()
-        self.search_layout.setSpacing(12)
+        self.search_layout.setSpacing(6)
 
         self.search_input = QLineEdit()
         self.search_input.setPlaceholderText(
             "Search applications..."
         )
 
-        self.search_input.setMinimumHeight(42)
-        self.search_input.setMaximumWidth(650)
+        self.search_input.setMinimumHeight(34)
+        self.search_input.setMinimumWidth(90)
+        self.search_input.setMaximumWidth(400)
+        self.search_input.addAction(QIcon(self.create_icon("search", "#94A3B8")), QLineEdit.ActionPosition.LeadingPosition)
         self.search_input.setClearButtonEnabled(True)
 
         self.search_btn = QPushButton("Search")
         self.search_btn.setObjectName("searchButton")
-        self.search_btn.setMinimumHeight(42)
-        self.search_btn.setMinimumWidth(110)
+        self.search_btn.setMinimumHeight(34)
+        self.search_btn.setMinimumWidth(76)
 
         self.search_btn.setIcon(
             QIcon(self.create_icon("search", "#FFFFFF"))
@@ -183,12 +153,12 @@ class ApplicationsPage(QWidget):
         self.search_btn.setIconSize(QSize(18, 18))
 
         self.search_layout.addWidget(self.search_input, 1)
-        self.search_layout.addWidget(self.search_btn)
+        self.search_btn.hide()
 
         # Reset button - improved icon
         self.reset_btn = QPushButton()
         self.reset_btn.setObjectName("resetButton")
-        self.reset_btn.setFixedSize(42, 42)
+        self.reset_btn.setFixedSize(34, 34)
 
         self.reset_btn.setIcon(
             QIcon(self.create_icon("reset", self.primary, 24))
@@ -216,52 +186,54 @@ class ApplicationsPage(QWidget):
         # ==========================
 
         self.filter_layout = QHBoxLayout()
-        self.filter_layout.setSpacing(12)
-
-        self.all_applications_btn = QPushButton(
-            "All Applications"
-        )
-
-        self.meeting_defined_btn = QPushButton(
-            "Mentor Meeting Defined"
-        )
-
-        self.meeting_not_defined_btn = QPushButton(
-            "Mentor Meeting Not Defined"
-        )
-
-        # Prevent filter text clipping
-        self.all_applications_btn.setMinimumWidth(140)
-        self.meeting_defined_btn.setMinimumWidth(200)
-        self.meeting_not_defined_btn.setMinimumWidth(230)
-
+        self.filter_layout.setSpacing(6)
         self.filter_group = QButtonGroup(self)
         self.filter_group.setExclusive(True)
-
-        self.filter_buttons = [
-            self.all_applications_btn,
-            self.meeting_defined_btn,
-            self.meeting_not_defined_btn
+        self.filter_buttons = []
+        self.filter_specs = [
+            ("All", "users", "#0F766E"),
+            ("Defined", "calendar", "#15803D"),
+            ("Pending", "clock", "#B45309"),
         ]
-
-        for button in self.filter_buttons:
-
+        for title, icon, color in self.filter_specs:
+            button = QPushButton(f"{title}  ·  0")
             button.setObjectName("filterButton")
-            button.setMinimumHeight(42)
+            button.setFixedHeight(32)
             button.setCheckable(True)
-
-            button.setSizePolicy(
-                QSizePolicy.Policy.Preferred,
-                QSizePolicy.Policy.Fixed
-            )
-
+            button.setIcon(QIcon(self.create_icon(icon, color, 18)))
+            button.setIconSize(QSize(18, 18))
+            button.setToolTip(title)
             self.filter_group.addButton(button)
+            self.filter_buttons.append(button)
             self.filter_layout.addWidget(button)
-
-        self.all_applications_btn.setChecked(True)
-
         self.filter_layout.addStretch(1)
-        toolbar_layout.addLayout(self.filter_layout)
+        (self.all_applications_btn, self.meeting_defined_btn,
+         self.meeting_not_defined_btn) = self.filter_buttons
+        self.meeting_not_defined_btn.setToolTip("Mentor Meeting Not Defined")
+        self.meeting_defined_btn.setToolTip("Mentor Meeting Defined")
+        self.all_applications_btn.setChecked(True)
+        self.all_applications_btn.setToolTip("Show all applications")
+        self.meeting_defined_btn.setToolTip("Show applications with a scheduled mentor meeting")
+
+        self.meeting_not_defined_btn.setToolTip("Show applications without a scheduled mentor meeting")        
+        toolbar_layout.insertLayout(0, self.filter_layout)
+
+        self.columns_btn = QPushButton()
+        self.columns_btn.setObjectName("resetButton")
+        self.columns_btn.setFixedSize(40, 34)
+        self.columns_btn.setIcon(QIcon(self.create_icon("columns", "#475569")))
+        self.columns_btn.setToolTip("Show or hide columns")
+        self.columns_btn.setAccessibleName("Column visibility")
+        self.columns_btn.setMenu(QMenu(self.columns_btn))
+        self.compact_btn = QPushButton()
+        self.compact_btn.setObjectName("resetButton")
+        self.compact_btn.setFixedSize(34, 34)
+        self.compact_btn.setIcon(QIcon(self.create_icon("list", "#475569")))
+        self.compact_btn.setToolTip("Toggle compact rows")
+        self.compact_btn.setAccessibleName("Compact rows")
+        self.compact_btn.setCheckable(True)
+        self.search_layout.addWidget(self.columns_btn)
+        self.search_layout.addWidget(self.compact_btn)
 
         # ==========================
         # APPLICATIONS TABLE
@@ -282,16 +254,30 @@ class ApplicationsPage(QWidget):
             "Meeting"
         ])
 
-        self.table.horizontalHeader().setSectionResizeMode(
-            QHeaderView.ResizeMode.Stretch
-        )
-
-        self.table.horizontalHeader().setMinimumHeight(44)
+        header = self.table.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        for col, width in enumerate((55, 150, 210, 100, 105, 120, 110)):
+            header.resizeSection(col, width)
+        for col in (1, 2):
+            header.setSectionResizeMode(col, QHeaderView.ResizeMode.Stretch)
+        header.setMinimumSectionSize(45)
+        header.setMinimumHeight(36)
         self.table.verticalHeader().setVisible(False)
-        self.table.verticalHeader().setDefaultSectionSize(44)
-
+        self.table.verticalHeader().setMinimumSectionSize(24)
+        self.table.verticalHeader().setDefaultSectionSize(38)
         self.table.setAlternatingRowColors(True)
         self.table.setShowGrid(False)
+        self.table.setSortingEnabled(True)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.column_actions = []
+        for index in range(self.table.columnCount()):
+            action = self.columns_btn.menu().addAction(self.table.horizontalHeaderItem(index).text())
+            action.setCheckable(True)
+            action.setChecked(True)
+            action.toggled.connect(lambda visible, col=index: self.set_column_visible(col, visible))
+            self.column_actions.append(action)
+        self.compact_btn.toggled.connect(self.set_compact_mode)
 
         # ==========================
         # EMPTY TABLE DESIGN
@@ -469,88 +455,21 @@ class ApplicationsPage(QWidget):
 
         self.update_empty_state()
 
-        # ==========================
-        # CARD AND FILTER CONNECTIONS
-        # ==========================
+    def set_column_visible(self, column, visible):
+        if not visible and sum(not self.table.isColumnHidden(i) for i in range(self.table.columnCount())) == 1 and not self.table.isColumnHidden(column):
+            self.column_actions[column].setChecked(True)
+            return
+        self.table.setColumnHidden(column, not visible)
 
-        self.card_filter_map = {
-            self.total_card: self.all_applications_btn,
-            self.defined_card: self.meeting_defined_btn,
-            self.pending_card: self.meeting_not_defined_btn
-        }
-
-        for button in self.filter_buttons:
-            button.toggled.connect(self.update_stat_cards)
-
-        self.update_stat_cards()
-
-    def create_stat_card(self, title, value, icon, color, background):
-        card = QFrame()
-        card.setObjectName("statCard")
-        card.setFixedHeight(90)
-        card.setProperty("accent", color)
-        layout = QHBoxLayout(card)
-        layout.setContentsMargins(14, 8, 14, 8)
-        layout.setSpacing(8)
-        text_layout = QVBoxLayout()
-        text_layout.setSpacing(2)
-        title_label = QLabel(title)
-        title_label.setStyleSheet("font-size: 14px; color: #64748B; background: transparent;")
-        count_label = QLabel(value)
-        count_label.setStyleSheet("font-size: 32px; font-weight: bold; color: #0F172A; background: transparent;")
-        text_layout.addWidget(title_label)
-        text_layout.addWidget(count_label)
-        layout.addLayout(text_layout, 1)
-        icon_label = QLabel()
-        icon_label.setFixedSize(42, 42)
-        icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        icon_label.setPixmap(self.create_icon(icon, color, 26))
-        icon_label.setStyleSheet(f"background-color: {background}; border-radius: 9px;")
-        layout.addWidget(icon_label)
-        card.setCursor(Qt.CursorShape.PointingHandCursor)
-        card.setToolTip(f"Show {title.lower()}")
-        card.installEventFilter(self)
-        for label in card.findChildren(QLabel):
-            label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        return card
+    def set_compact_mode(self, enabled):
+        height = 28 if enabled else 38
+        self.table.verticalHeader().setDefaultSectionSize(height)
+        for row in range(self.table.rowCount()):
+            self.table.setRowHeight(row, height)
 
     def reset_filters(self):
         self.search_input.clear()
-        self.all_applications_btn.click()
-
-    def eventFilter(self, obj, event):
-
-        if event.type() == QEvent.Type.MouseButtonRelease:
-
-            if event.button() == Qt.MouseButton.LeftButton:
-
-                card_map = getattr(self, "card_filter_map", {})
-
-                if obj in card_map:
-                    card_map[obj].click()
-                    return True
-
-        return super().eventFilter(obj, event)
-
-    def update_stat_cards(self, *args):
-        for card, button in self.card_filter_map.items():
-            accent = card.property("accent")
-            border = accent if button.isChecked() else BORDER
-            hover_background = "#F0FDFA" if button.isChecked() else "#F8FAFC"
-            background = "#F0FDFA" if button.isChecked() else CARD
-            card.setStyleSheet(f"""
-                QFrame#statCard {{
-                    background-color: {background};
-                    border: 1px solid {border};
-                    border-top: 3px solid {accent};
-                    border-radius: 10px;
-                }}
-                QFrame#statCard:hover {{
-                    background-color: {hover_background};
-                    border-color: {border};
-                    border-top: 3px solid {accent};
-                }}
-            """)
+        self.all_applications_btn.setChecked(True)
 
     def create_status_badge(self, status):
 
@@ -690,6 +609,13 @@ class ApplicationsPage(QWidget):
 
             painter.drawLine(20, 12, 20, 5)
             painter.drawLine(20, 12, 13, 12)
+        elif icon_type == "columns":
+            painter.drawRoundedRect(3, 4, 18, 16, 2, 2)
+            painter.drawLine(9, 4, 9, 20)
+            painter.drawLine(15, 4, 15, 20)
+        elif icon_type == "list":
+            for y in (5, 10, 15, 20):
+                painter.drawLine(4, y, 20, y)
         elif icon_type == "previous":
             painter.drawLine(15, 5, 8, 12)
             painter.drawLine(8, 12, 15, 19)
@@ -714,6 +640,7 @@ class ApplicationsPage(QWidget):
         self.record_count.setText(
             f"Showing {count} of {count} applications"
         )
+        self.all_applications_btn.setText(f"All  ·  {count}")
 
     # ==========================
     # PAGE STYLING
@@ -724,7 +651,7 @@ class ApplicationsPage(QWidget):
         self.setStyleSheet(f"""
 
             QLabel#pageTitle {{
-                font-size: 28px;
+                font-size: 22px;
                 font-weight: bold;
                 color: {TEXT};
             }}
@@ -796,9 +723,11 @@ class ApplicationsPage(QWidget):
                 background-color: transparent;
                 color: {SECONDARY_TEXT};
                 border: none;
-                border-bottom: 3px solid transparent;
-                padding: 0px 10px;
-                font-size: 13px;
+                border: 1px solid transparent;
+                border-radius: 0px;
+                border-bottom: 2px solid transparent;
+                padding: 0px 12px;
+                font-size: 12px;
             }}
             QPushButton#filterButton:hover {{
                 color: {self.primary};
@@ -807,7 +736,9 @@ class ApplicationsPage(QWidget):
             QPushButton#filterButton:checked {{
                 color: {self.primary};
                 font-weight: bold;
-                border-bottom: 3px solid {self.primary};
+                border: none;
+                border-bottom: 2px solid {self.primary};
+                background-color: {self.light_accent};
             }}
             QPushButton#filterButton:pressed {{
                 background-color: #CCFBF1;
@@ -817,6 +748,7 @@ class ApplicationsPage(QWidget):
                 border: 1px solid {BORDER};
                 border-radius: 8px;
             }}
+            QPushButton#resetButton:checked {{ background-color: #CCFBF1; color: #0F766E; }}
             QPushButton#resetButton:hover {{ background-color: {self.light_accent}; }}
             QPushButton#resetButton:pressed {{ background-color: #CCFBF1; }}
             QPushButton#paginationButton:disabled {{ background-color: #F8FAFC; }}
@@ -841,7 +773,7 @@ class ApplicationsPage(QWidget):
                 color: #475569;
                 font-size: 13px;
                 font-weight: bold;
-                padding: 10px;
+                padding: 6px;
                 border: none;
                 border-bottom: 1px solid {BORDER};
             }}
@@ -889,5 +821,29 @@ class ApplicationsPage(QWidget):
             QPushButton#returnButton:pressed {{
                 background-color: #E2E8F0;
             }}
+            QMenu {{
+    background-color: #FFFFFF;
+    color: #334155;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 6px;
+}}
+
+QMenu::item {{
+    background-color: transparent;
+    color: #334155;
+    padding: 8px 24px;
+    border-radius: 5px;
+}}
+
+QMenu::item:selected {{
+    background-color: #F0FDFA;
+    color: #0F766E;
+}}
+
+QMenu::indicator {{
+    width: 16px;
+    height: 16px;
+}}
 
         """)
