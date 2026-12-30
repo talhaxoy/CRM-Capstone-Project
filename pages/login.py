@@ -1,4 +1,6 @@
 
+import re
+
 from PyQt6.QtWidgets import (
     QWidget,
     QVBoxLayout,
@@ -9,7 +11,8 @@ from PyQt6.QtWidgets import (
     QFrame,
     QButtonGroup,
     QGraphicsDropShadowEffect,
-    QSizePolicy
+    QSizePolicy,
+    QScrollArea
 )
 
 from PyQt6.QtCore import (
@@ -229,7 +232,7 @@ class BrandPanel(QWidget):
     def setup_ui(self):
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(36, 36, 36, 30)
+        layout.setContentsMargins(48, 40, 48, 36)
         layout.setSpacing(0)
 
         # Nexus logo and brand name
@@ -237,8 +240,8 @@ class BrandPanel(QWidget):
         brand_row.setSpacing(12)
 
         logo = QLabel()
-        logo.setPixmap(create_nexus_logo())
-        logo.setFixedSize(52, 52)
+        logo.setPixmap(create_nexus_logo(64))
+        logo.setFixedSize(64, 64)
 
         brand_text_layout = QVBoxLayout()
         brand_text_layout.setSpacing(0)
@@ -246,7 +249,7 @@ class BrandPanel(QWidget):
         brand_name = QLabel("NEXUS")
         brand_name.setStyleSheet("""
             color: white;
-            font-size: 24px;
+            font-size: 30px;
             font-weight: 700;
             letter-spacing: 3px;
             background: transparent;
@@ -255,7 +258,7 @@ class BrandPanel(QWidget):
         brand_type = QLabel("C R M")
         brand_type.setStyleSheet(f"""
             color: {ACCENT};
-            font-size: 11px;
+            font-size: 13px;
             font-weight: 600;
             background: transparent;
         """)
@@ -275,7 +278,7 @@ class BrandPanel(QWidget):
 
         tagline.setStyleSheet(f"""
             color: {ACCENT};
-            font-size: 10px;
+            font-size: 12px;
             font-weight: 700;
             background: transparent;
         """)
@@ -287,7 +290,7 @@ class BrandPanel(QWidget):
 
         headline.setStyleSheet("""
             color: white;
-            font-size: 36px;
+            font-size: 48px;
             font-weight: 700;
             background: transparent;
         """)
@@ -298,7 +301,7 @@ class BrandPanel(QWidget):
 
         accent_headline.setStyleSheet(f"""
             color: {ACCENT};
-            font-size: 36px;
+            font-size: 48px;
             font-weight: 700;
             background: transparent;
         """)
@@ -312,7 +315,7 @@ class BrandPanel(QWidget):
 
         description.setStyleSheet("""
             color: #CBD5E1;
-            font-size: 15px;
+            font-size: 20px;
             background: transparent;
         """)
 
@@ -331,7 +334,7 @@ class BrandPanel(QWidget):
 
         footer.setStyleSheet("""
             color: #C7D2FE;
-            font-size: 10px;
+            font-size: 12px;
             font-weight: 600;
             background: transparent;
         """)
@@ -339,6 +342,27 @@ class BrandPanel(QWidget):
         footer.setWordWrap(True)
 
         layout.addWidget(footer)
+        self.brand_layout = layout
+        self.brand_logo = logo
+        self.brand_labels = [(label, label.styleSheet()) for label in
+                             (brand_name, brand_type, tagline, headline,
+                              accent_headline, description, footer)]
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if not hasattr(self, "brand_labels"):
+            return
+        compact = self.width() < 460 or self.height() < 650
+        scale = 0.72 if compact else 1.0
+        self.brand_layout.setContentsMargins(*( (24, 24, 24, 24) if compact else (48, 40, 48, 36) ))
+        size = 48 if compact else 64
+        if self.brand_logo.width() != size:
+            self.brand_logo.setFixedSize(size, size)
+            self.brand_logo.setPixmap(create_nexus_logo(size))
+        for label, style in self.brand_labels:
+            updated = re.sub(r"font-size: (\d+)px", lambda m: f"font-size: {round(int(m[1]) * scale)}px", style)
+            if label.styleSheet() != updated:
+                label.setStyleSheet(updated)
 
     def paintEvent(self, event):
 
@@ -464,7 +488,7 @@ class AnimatedButton(QPushButton):
             Qt.CursorShape.PointingHandCursor
         )
 
-        self.setFixedHeight(46)
+        self.setFixedHeight(54)
 
         self.normal_color = QColor(PRIMARY)
         self.hover_color = QColor("#6366F1")
@@ -493,7 +517,7 @@ class AnimatedButton(QPushButton):
                 color: white;
                 border: none;
                 border-radius: {BORDER_RADIUS}px;
-                font-size: 14px;
+                font-size: 16px;
                 font-weight: 600;
                 padding: 8px;
             }}
@@ -563,6 +587,12 @@ class LoginPage(QWidget):
             }}
         """)
 
+        scroll = QScrollArea()
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setWidget(login_area)
+        self.login_scroll = scroll
         login_layout = QVBoxLayout(login_area)
         login_layout.setContentsMargins(24, 20, 24, 20)
 
@@ -582,7 +612,8 @@ class LoginPage(QWidget):
         self.login_card.setObjectName("loginCard")
 
         self.login_card.setMinimumWidth(340)
-        self.login_card.setMaximumWidth(440)
+        self.login_card.setMaximumWidth(540)
+
 
         self.login_card.setSizePolicy(
             QSizePolicy.Policy.Preferred,
@@ -590,8 +621,8 @@ class LoginPage(QWidget):
         )
 
         card_layout = QVBoxLayout(self.login_card)
-        card_layout.setContentsMargins(26, 22, 26, 22)
-        card_layout.setSpacing(8)
+        card_layout.setContentsMargins(36, 32, 36, 32)
+        card_layout.setSpacing(12)
 
         # Soft card shadow
         shadow = QGraphicsDropShadowEffect(
@@ -609,7 +640,7 @@ class LoginPage(QWidget):
 
         eyebrow.setStyleSheet(f"""
             color: {PRIMARY};
-            font-size: 10px;
+            font-size: 12px;
             font-weight: 700;
         """)
 
@@ -618,7 +649,7 @@ class LoginPage(QWidget):
 
         title.setStyleSheet(f"""
             color: {TEXT};
-            font-size: 30px;
+            font-size: 36px;
             font-weight: 700;
         """)
 
@@ -628,7 +659,7 @@ class LoginPage(QWidget):
 
         subtitle.setStyleSheet(f"""
             color: {SECONDARY_TEXT};
-            font-size: 12px;
+            font-size: 14px;
         """)
 
         subtitle.setWordWrap(True)
@@ -750,7 +781,7 @@ class LoginPage(QWidget):
 
         self.error_label.setStyleSheet("""
             color: #DC2626;
-            font-size: 12px;
+            font-size: 14px;
             font-weight: 500;
         """)
 
@@ -768,7 +799,7 @@ class LoginPage(QWidget):
 
         footer.setStyleSheet(f"""
             color: {SECONDARY_TEXT};
-            font-size: 10px;
+            font-size: 12px;
         """)
 
         # ------------------------------------------
@@ -828,9 +859,9 @@ class LoginPage(QWidget):
                 color: {TEXT};
                 border: 1px solid {BORDER};
                 border-radius: {BORDER_RADIUS}px;
-                padding: 8px;
-                min-height: 24px;
-                font-size: 13px;
+                padding: 10px;
+                min-height: 28px;
+                font-size: 15px;
                 selection-background-color: {PRIMARY};
             }}
 
@@ -848,7 +879,7 @@ class LoginPage(QWidget):
                 color: {SECONDARY_TEXT};
                 border: 1px solid {BORDER};
                 border-radius: 10px;
-                font-size: 12px;
+                font-size: 14px;
                 font-weight: 600;
                 padding: 8px;
                 text-align: center;
@@ -870,12 +901,41 @@ class LoginPage(QWidget):
             }}
         """)
 
-        wrapper_layout.addWidget(self.login_card)
-        login_layout.addWidget(self.card_wrapper)
+        wrapper_layout.addWidget(self.login_card, 0, Qt.AlignmentFlag.AlignCenter)
+        login_layout.addWidget(
+            self.card_wrapper,
+            0,
+            Qt.AlignmentFlag.AlignCenter
+)
 
-        main_layout.addWidget(self.brand_panel, 5)
-        main_layout.addWidget(login_area, 6)
+        main_layout.addWidget(self.brand_panel, 4)
+        main_layout.addWidget(scroll, 6)
+        self.card_layout = card_layout
+        self.card_style = self.login_card.styleSheet()
+        self.card_labels = [(label, label.styleSheet()) for label in self.login_card.findChildren(QLabel)]
 
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if not hasattr(self, "card_layout"):
+            return
+        compact = self.width() < 1100 or self.height() < 700
+        target = 420 if compact else 540
+        available = int(self.width() * 0.6) - 100
+        self.login_card.setFixedWidth(max(340, min(target, available)))
+        self.card_layout.setContentsMargins(*( (22, 16, 22, 16) if compact else (36, 30, 36, 30) ))
+        self.card_layout.setSpacing(6 if compact else 12)
+        self.login_btn.setFixedHeight(44 if compact else 54)
+        self.user_btn.setFixedHeight(48 if compact else 64)
+        self.admin_btn.setFixedHeight(48 if compact else 64)
+        style = self.card_style
+        if compact:
+            style = style.replace("padding: 10px;", "padding: 6px;").replace("min-height: 28px;", "min-height: 22px;").replace("font-size: 15px;", "font-size: 13px;").replace("font-size: 14px;", "font-size: 12px;")
+        if self.login_card.styleSheet() != style:
+            self.login_card.setStyleSheet(style)
+        for label, original in self.card_labels:
+            updated = re.sub(r"font-size: (\d+)px", lambda m: f"font-size: {max(10, round(int(m[1]) * 0.85))}px", original) if compact else original
+            if label.styleSheet() != updated:
+                label.setStyleSheet(updated)
 
     # ==================================================
     # HELPER METHODS
@@ -887,7 +947,7 @@ class LoginPage(QWidget):
 
         label.setStyleSheet(f"""
             color: {TEXT};
-            font-size: 12px;
+            font-size: 14px;
             font-weight: 600;
         """)
 
@@ -899,7 +959,7 @@ class LoginPage(QWidget):
 
         button.setObjectName("roleButton")
         button.setCheckable(True)
-        button.setFixedHeight(58)
+        button.setFixedHeight(64)
 
         button.setCursor(
             Qt.CursorShape.PointingHandCursor
