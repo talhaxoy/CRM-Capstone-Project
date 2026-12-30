@@ -516,7 +516,9 @@ class ApplicationsPage(QWidget):
         return container
     def create_icon(self, icon_type, color, size=20):
 
-        pixmap = QPixmap(size, size)
+        scale = 3
+        pixmap = QPixmap(size * scale, size * scale)
+        pixmap.setDevicePixelRatio(scale)
         pixmap.fill(Qt.GlobalColor.transparent)
 
         painter = QPainter(pixmap)
