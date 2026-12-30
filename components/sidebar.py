@@ -269,14 +269,25 @@ class Sidebar(QFrame):
 
     def set_active_page(self, page_name):
 
+        page_colors = {
+            "preferences": ("#312E81", "#818CF8", "#C7D2FE"),
+            "preferences_admin": ("#4C1D95", "#A78BFA", "#DDD6FE"),
+            "applications": ("#134E4A", "#2DD4BF", "#99F6E4"),
+            "mentor_interview": ("#1E3A8A", "#60A5FA", "#BFDBFE"),
+            "interviews": ("#78350F", "#F59E0B", "#FDE68A"),
+            "admin": ("#4C1D95", "#A78BFA", "#DDD6FE")
+        }
+
+        background, accent, icon_color = page_colors.get(
+            page_name, ("#312E81", "#818CF8", "#C7D2FE")
+        )
+
         if page_name == "preferences_admin":
             page_name = "preferences"
 
         self.active_page = page_name
 
-        active_button = self.navigation_buttons.get(
-            page_name
-        )
+        active_button = self.navigation_buttons.get(page_name)
 
         for button in self.navigation_buttons.values():
 
@@ -284,10 +295,19 @@ class Sidebar(QFrame):
 
             button.setProperty("active", is_active)
 
-            color = (
-                "#C7D2FE" if is_active
-                else "#94A3B8"
-            )
+            if is_active:
+                button.setStyleSheet(f"""
+                    QPushButton#sidebarButton {{
+                        background-color: {background};
+                        color: #FFFFFF;
+                        border-left: 3px solid {accent};
+                        font-weight: 600;
+                    }}
+                """)
+            else:
+                button.setStyleSheet("")
+
+            color = icon_color if is_active else "#94A3B8"
 
             button.setIcon(
                 QIcon(
