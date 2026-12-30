@@ -34,10 +34,11 @@ class MainWindow(QMainWindow):
         self.setStyleSheet(MAIN_STYLE)
 
         # Temporary user role
-        self.is_admin = True    
+        self.is_admin = False
+        self.is_logged_in = False
 
         self.setup_ui()
-        self.show_page("preferences")
+        self.show_page("login")
 
     def setup_ui(self):
 
@@ -113,6 +114,10 @@ class MainWindow(QMainWindow):
         if page_name not in self.pages:
             return
 
+        # Prevent access without login
+        if page_name != "login" and not self.is_logged_in:
+            return
+
         # Prevent regular users from opening admin pages
         if page_name in ("admin", "preferences_admin"):
             if not self.is_admin:
@@ -142,6 +147,8 @@ class MainWindow(QMainWindow):
     # Logout
     def logout(self):
         self.is_admin = False
+        self.is_logged_in = False
+        self.pages["login"].reset_form()
         self.show_page("login")
 
 
