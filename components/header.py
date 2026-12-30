@@ -1,6 +1,4 @@
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QPixmap, QPainter, QPen, QColor
 
 
 class Header(QFrame):
@@ -8,22 +6,7 @@ class Header(QFrame):
     def __init__(self):
         super().__init__()
 
-        self.setFixedHeight(36)
-        self.setObjectName("topHeader")
-
-        # Page icons and accent colors
-        self.page_styles = {
-            "Preferences": ("settings", "#4F46E5"),
-            "Preferences Admin": ("shield", "#7C3AED"),
-            "Admin Preferences": ("shield", "#7C3AED"),
-            "Applications": ("folder", "#0F766E"),
-            "Mentor Interview": ("users", "#2563EB"),
-            "Interviews": ("calendar", "#B45309"),
-            "Admin": ("shield", "#7C3AED"),
-            "Admin Menu": ("shield", "#7C3AED"),
-            "Login": ("users", "#4F46E5")
-        }
-
+        self.setFixedHeight(65)
         self.setup_ui()
         self.set_title("Preferences")
         self.set_role(False)
@@ -31,38 +14,11 @@ class Header(QFrame):
     def setup_ui(self):
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(24, 0, 24, 0)
-        layout.setSpacing(8)
 
-        # Home icon
-        self.home_icon = QLabel()
-        self.home_icon.setPixmap(
-            self.create_icon("home", "#64748B")
-        )
-
-        # Workspace text
-        self.workspace = QLabel("Workspace")
-        self.workspace.setStyleSheet("""
-            color: #64748B;
-            font-size: 12px;
-        """)
-
-        # Chevron icon
-        self.chevron = QLabel()
-        self.chevron.setPixmap(
-            self.create_icon("chevron", "#94A3B8")
-        )
-
-        # Current page icon and title
-        self.page_icon = QLabel()
         self.title = QLabel("Preferences")
         self.role_badge = QLabel("USER")
         self.role_badge.setObjectName("roleBadge")
 
-        layout.addWidget(self.home_icon)
-        layout.addWidget(self.workspace)
-        layout.addWidget(self.chevron)
-        layout.addWidget(self.page_icon)
         layout.addWidget(self.title)
         layout.addStretch()
         layout.addWidget(self.role_badge)
