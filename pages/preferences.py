@@ -1,18 +1,254 @@
-from PyQt6.QtWidgets import QWidget, QVBoxLayout, QLabel
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QColor, QPainter, QPen
+from PyQt6.QtWidgets import (
+    QButtonGroup,
+    QCheckBox,
+    QComboBox,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from styles import ACCENT, BACKGROUND, BORDER, CARD, PRIMARY, SECONDARY_TEXT, TEXT
+
+
+class ModernComboBox(QComboBox):
+    """Combo box with a small custom chevron."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("modernComboBox")
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+        pen = QPen(QColor(SECONDARY_TEXT))
+        pen.setWidthF(1.7)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        painter.setPen(pen)
+
+        center_x = self.width() - 19
+        center_y = self.height() // 2
+        painter.drawLine(center_x - 4, center_y - 2, center_x, center_y + 2)
+        painter.drawLine(center_x, center_y + 2, center_x + 4, center_y - 2)
+        painter.end()
 
 
 class PreferencesPage(QWidget):
+    """Regular user preferences page."""
 
     def __init__(self, controller):
         super().__init__()
-
         self.controller = controller
         self.setup_ui()
 
     def setup_ui(self):
+        self.setObjectName("preferencesPage")
+        self.setStyleSheet(f"""
+            QWidget#preferencesPage {{ background-color: {BACKGROUND}; }}
+            QLabel {{ color: {TEXT}; background-color: transparent; }}
+            QLabel#pageTitle {{ font-size: 26px; font-weight: 700; }}
+            QLabel#pageSubtitle {{ color: {SECONDARY_TEXT}; font-size: 14px; }}
+            QLabel#sectionTitle {{ font-size: 17px; font-weight: 600; }}
+            QLabel#helpText {{ color: {SECONDARY_TEXT}; font-size: 13px; }}
+            QLabel#fieldLabel {{ color: {SECONDARY_TEXT}; font-size: 12px; font-weight: 600; }}
+            QLabel#saveStatus {{ color: {SECONDARY_TEXT}; font-size: 12px; }}
+            QFrame#settingsCard {{ background-color: {CARD}; border: 1px solid {BORDER}; border-radius: 12px; }}
+            QLineEdit, QComboBox {{ background-color: {CARD}; color: {TEXT}; border: 1px solid {BORDER}; border-radius: 8px; padding: 9px 11px; }}
+            QLineEdit:hover, QComboBox:hover {{ border-color: {ACCENT}; }}
+            QLineEdit:focus, QComboBox:focus {{ border-color: {PRIMARY}; }}
+            QComboBox::drop-down {{ subcontrol-origin: padding; subcontrol-position: top right; width: 32px; border: none; }}
+            QComboBox#modernComboBox::down-arrow {{ image: none; width: 0px; height: 0px; }}
+            QCheckBox {{ spacing: 10px; }}
+            QPushButton#moduleButton {{ background-color: {CARD}; color: {SECONDARY_TEXT}; border: 1px solid {BORDER}; border-radius: 8px; min-height: 42px; padding: 0 16px; font-weight: 600; }}
+            QPushButton#moduleButton:hover {{ background-color: #EEF2FF; border-color: {ACCENT}; color: {PRIMARY}; }}
+            QPushButton#moduleButton:pressed {{ background-color: #E0E7FF; }}
+            QPushButton#moduleButton:checked {{ background-color: {PRIMARY}; color: white; border-color: {PRIMARY}; }}
+            QPushButton#closeButton {{ background-color: transparent; color: {SECONDARY_TEXT}; border: 1px solid {BORDER}; border-radius: 8px; min-height: 42px; padding: 0 16px; font-weight: 600; }}
+            QPushButton#closeButton:hover {{ background-color: {CARD}; border-color: {ACCENT}; color: {PRIMARY}; }}
+            QPushButton#closeButton:pressed {{ background-color: #EEF2FF; }}
+            QPushButton#saveButton {{ background-color: {PRIMARY}; color: white; border: 1px solid {PRIMARY}; border-radius: 8px; min-height: 42px; padding: 0 18px; font-weight: 600; }}
+            QPushButton#saveButton:hover {{ background-color: {ACCENT}; border-color: {ACCENT}; }}
+            QPushButton#saveButton:pressed {{ background-color: #3730A3; border-color: #3730A3; }}
+        """)
 
-        layout = QVBoxLayout(self)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(30, 24, 30, 24)
+        root.setSpacing(18)
 
-        title = QLabel("Preferences Page")
+        heading = QHBoxLayout()
+        heading_text = QVBoxLayout()
+        heading_text.setSpacing(5)
 
-        layout.addWidget(title)
+        title = QLabel("Preferences")
+        title.setObjectName("pageTitle")
+        subtitle = QLabel("Manage your account and personal workspace settings.")
+        subtitle.setObjectName("pageSubtitle")
+        heading_text.addWidget(title)
+        heading_text.addWidget(subtitle)
+
+        self.close_button = QPushButton("Close")
+        self.close_button.setObjectName("closeButton")
+        self.close_button.setToolTip("Return to Applications")
+        self.close_button.clicked.connect(
+            lambda: self.controller.show_page("applications")
+        )
+
+        heading.addLayout(heading_text)
+        heading.addStretch()
+        heading.addWidget(self.close_button)
+        root.addLayout(heading)
+
+        module_row = QHBoxLayout()
+        module_row.setSpacing(10)
+        self.module_group = QButtonGroup(self)
+        self.module_group.setExclusive(True)
+
+        self.module_buttons = []
+        module_names = ["Profile", "Notifications", "Appearance"]
+        for index, name in enumerate(module_names):
+            button = QPushButton(name)
+            button.setObjectName("moduleButton")
+            button.setCheckable(True)
+            button.clicked.connect(
+                lambda checked=False, page=index: self.module_stack.setCurrentIndex(page)
+            )
+            self.module_group.addButton(button, index)
+            self.module_buttons.append(button)
+            module_row.addWidget(button)
+        module_row.addStretch()
+        root.addLayout(module_row)
+
+        self.module_stack = QStackedWidget()
+        self.module_stack.addWidget(self._build_profile_module())
+        self.module_stack.addWidget(self._build_notifications_module())
+        self.module_stack.addWidget(self._build_appearance_module())
+        root.addWidget(self.module_stack, 1)
+
+        self.module_buttons[0].setChecked(True)
+
+        footer = QHBoxLayout()
+        footer.addStretch()
+        self.save_status = QLabel("")
+        self.save_status.setObjectName("saveStatus")
+        self.save_button = QPushButton("Save changes")
+        self.save_button.setObjectName("saveButton")
+        self.save_button.clicked.connect(self._show_saved_status)
+        footer.addWidget(self.save_status)
+        footer.addWidget(self.save_button)
+        root.addLayout(footer)
+
+    def _build_profile_module(self):
+        card, layout = self._make_card(
+            "Profile information",
+            "Update the name and email address shown in your workspace.",
+        )
+
+        fields = QGridLayout()
+        fields.setHorizontalSpacing(16)
+        fields.setVerticalSpacing(9)
+
+        name_label = self._field_label("FULL NAME")
+        email_label = self._field_label("EMAIL ADDRESS")
+        self.name_input = QLineEdit()
+        self.name_input.setPlaceholderText("Enter your name")
+        self.email_input = QLineEdit()
+        self.email_input.setPlaceholderText("name@example.com")
+
+        fields.addWidget(name_label, 0, 0)
+        fields.addWidget(email_label, 0, 1)
+        fields.addWidget(self.name_input, 1, 0)
+        fields.addWidget(self.email_input, 1, 1)
+        fields.setColumnStretch(0, 1)
+        fields.setColumnStretch(1, 1)
+        layout.addLayout(fields)
+        layout.addStretch()
+
+        return card
+
+    def _build_notifications_module(self):
+        card, layout = self._make_card(
+            "Notifications",
+            "Choose which updates you would like to receive.",
+        )
+
+        self.application_updates = QCheckBox("Application updates")
+        self.application_updates.setChecked(True)
+        self.meeting_reminders = QCheckBox("Meeting reminders")
+        self.meeting_reminders.setChecked(True)
+        self.weekly_summary = QCheckBox("Weekly summary")
+
+        layout.addWidget(self.application_updates)
+        layout.addWidget(self.meeting_reminders)
+        layout.addWidget(self.weekly_summary)
+        layout.addStretch()
+
+        return card
+
+    def _build_appearance_module(self):
+        card, layout = self._make_card(
+            "Appearance",
+            "Choose the language and date format used in the interface.",
+        )
+
+        fields = QGridLayout()
+        fields.setHorizontalSpacing(16)
+        fields.setVerticalSpacing(9)
+
+        self.language_combo = ModernComboBox()
+        self.language_combo.addItems(["English", "Türkçe", "Nederlands"])
+        self.date_format_combo = ModernComboBox()
+        self.date_format_combo.addItems(
+            ["DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD"]
+        )
+
+        fields.addWidget(self._field_label("LANGUAGE"), 0, 0)
+        fields.addWidget(self._field_label("DATE FORMAT"), 0, 1)
+        fields.addWidget(self.language_combo, 1, 0)
+        fields.addWidget(self.date_format_combo, 1, 1)
+        fields.setColumnStretch(0, 1)
+        fields.setColumnStretch(1, 1)
+        layout.addLayout(fields)
+        layout.addStretch()
+
+        return card
+
+    @staticmethod
+    def _make_card(title, description):
+        card = QFrame()
+        card.setObjectName("settingsCard")
+
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(22, 20, 22, 22)
+        layout.setSpacing(14)
+
+        section_title = QLabel(title)
+        section_title.setObjectName("sectionTitle")
+        help_text = QLabel(description)
+        help_text.setObjectName("helpText")
+        help_text.setWordWrap(True)
+
+        layout.addWidget(section_title)
+        layout.addWidget(help_text)
+
+        return card, layout
+
+    @staticmethod
+    def _field_label(text):
+        label = QLabel(text)
+        label.setObjectName("fieldLabel")
+        return label
+
+    def _show_saved_status(self):
+        # Persistence is outside the current frontend-only project scope.
+        self.save_status.setText("Preferences saved for this session.")
