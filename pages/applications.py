@@ -37,7 +37,7 @@ class ApplicationsPage(QWidget):
         self.setup_ui()
         self.apply_styles()
         self.toast = Toast(self)
-        self.load_demo_data()
+        self.load_demo_data()  # Enable only for local testing
     def setup_ui(self):
 
         # Main layout
@@ -295,7 +295,7 @@ class ApplicationsPage(QWidget):
         self.empty_state.setObjectName("emptyState")
 
         self.empty_state.setAttribute(
-            Qt.WidgetAttribute.WA_TransparentForMouseEvents
+            Qt.WidgetAttribute.WA_TransparentForMouseEvents, False
         )
 
         self.empty_content = QVBoxLayout(self.empty_state)
@@ -342,6 +342,11 @@ class ApplicationsPage(QWidget):
 
         self.empty_content.addWidget(self.empty_title)
         self.empty_content.addWidget(self.empty_description)
+        self.clear_filters_btn = QPushButton("Clear Filters")
+        self.clear_filters_btn.setObjectName("clearFiltersButton")
+        self.clear_filters_btn.clicked.connect(self.reset_filters)
+        self.empty_content.addWidget(self.clear_filters_btn, alignment=Qt.AlignmentFlag.AlignHCenter)
+        self.clear_filters_btn.hide()
 
         self.empty_content.addStretch()
 
@@ -468,6 +473,10 @@ class ApplicationsPage(QWidget):
                     Qt.CursorShape.PointingHandCursor
                 )
 
+        self.search_input.textChanged.connect(self.update_empty_state)
+        self.filter_group.buttonClicked.connect(self.update_empty_state)
+        self.table.model().dataChanged.connect(self.update_empty_state)
+        self.table.model().layoutChanged.connect(self.update_empty_state)
         self.update_empty_state()
 
     def record_values(self, row):
@@ -541,6 +550,7 @@ class ApplicationsPage(QWidget):
     def reset_filters(self):
         self.search_input.clear()
         self.all_applications_btn.setChecked(True)
+        self.update_empty_state()
 
     def create_status_badge(self, status):
 
@@ -705,15 +715,39 @@ class ApplicationsPage(QWidget):
     # ==========================
 
     def update_empty_state(self, *args):
-
-        count = self.table.rowCount()
-
-        self.empty_state.setVisible(count == 0)
-
-        self.record_count.setText(
-            f"Showing {count} of {count} applications"
-        )
-        self.all_applications_btn.setText(f"All  ·  {count}")
+        total = self.table.rowCount()
+        query = self.search_input.text().strip().casefold()
+        defined_only = self.meeting_defined_btn.isChecked()
+        pending_only = self.meeting_not_defined_btn.isChecked()
+        defined = pending = visible = 0
+        for row in range(total):
+            values = self.record_values(row)
+            meeting = values[6].strip().casefold()
+            is_defined = meeting == "defined"
+            is_pending = meeting in ("not defined", "pending", "")
+            defined += int(is_defined)
+            pending += int(is_pending)
+            matches_search = all(term in " ".join(values).casefold()
+                                 for term in query.split())
+            matches_filter = ((not defined_only and not pending_only)
+                              or (defined_only and is_defined)
+                              or (pending_only and is_pending))
+            show = matches_search and matches_filter
+            self.table.setRowHidden(row, not show)
+            visible += int(show)
+        self.all_applications_btn.setText(f"All  ·  {total}")
+        self.meeting_defined_btn.setText(f"Defined  ·  {defined}")
+        self.meeting_not_defined_btn.setText(f"Pending  ·  {pending}")
+        self.record_count.setText(f"Showing {visible} of {total} applications")
+        self.empty_state.setVisible(visible == 0)
+        no_results = total > 0 and visible == 0
+        self.empty_title.setText("No matching applications" if no_results else "No applications yet")
+        self.empty_description.setText("Try a different search or clear your filters." if no_results else "Application records will appear here.")
+        self.empty_icon.setPixmap(self.create_icon("search" if no_results else "inbox", self.primary, 36))
+        self.clear_filters_btn.setVisible(no_results)
+        if visible == 0 and hasattr(self, "details_drawer"):
+            if not self.details_drawer.isHidden():
+                self.details_drawer.close_panel()
 
     # ==========================
     # PAGE STYLING
@@ -867,6 +901,15 @@ class ApplicationsPage(QWidget):
                 border-radius: 30px;
             }}
 
+            QPushButton#clearFiltersButton {{
+                background-color: #F0FDFA;
+                color: #0F766E;
+                border: 1px solid #CCFBF1;
+                border-radius: 8px;
+                padding: 6px 12px;
+                font-weight: 600;
+            }}
+            QPushButton#clearFiltersButton:hover {{ background-color: #CCFBF1; }}
             QLabel#emptyTitle {{
                 color: #334155;
                 font-size: 17px;
@@ -926,4 +969,4 @@ QMenu::indicator {{
     height: 16px;
 }}
 
-        """) 
+        """)   
