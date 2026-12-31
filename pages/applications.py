@@ -199,6 +199,7 @@ class ApplicationsPage(QWidget):
             button = QPushButton(f"{title}  ·  0")
             button.setObjectName("filterButton")
             button.setFixedHeight(32)
+            button.setMinimumWidth(120)
             button.setCheckable(True)
             button.setIcon(QIcon(self.create_icon(icon, color, 18)))
             button.setIconSize(QSize(18, 18))
@@ -730,6 +731,7 @@ class ApplicationsPage(QWidget):
                 border-bottom: 2px solid transparent;
                 padding: 0px 12px;
                 font-size: 12px;
+                font-weight: 600;
             }}
             QPushButton#filterButton:hover {{
                 color: {self.primary};
