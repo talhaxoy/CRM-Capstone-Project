@@ -750,6 +750,12 @@ class ApplicationsPage(QWidget):
                 border: 1px solid {BORDER};
                 border-radius: 8px;
             }}
+
+            QPushButton#resetButton::menu-indicator {{
+                image: none;
+                width: 0px;
+            }}
+            
             QPushButton#resetButton:checked {{ background-color: #CCFBF1; color: #0F766E; }}
             QPushButton#resetButton:hover {{ background-color: {self.light_accent}; }}
             QPushButton#resetButton:pressed {{ background-color: #CCFBF1; }}
