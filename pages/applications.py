@@ -9,11 +9,14 @@ from PyQt6.QtWidgets import (
     QHeaderView,
     QButtonGroup,
     QFrame,
-    QSizePolicy, QMenu, QAbstractItemView
+    QSizePolicy, QMenu, QAbstractItemView, QApplication, QTableWidgetItem
 )
 
 from PyQt6.QtCore import Qt, QSize
 from PyQt6.QtGui import QIcon, QPixmap, QPainter, QPen, QColor
+
+from components.toast import Toast
+from components.application_details import ApplicationDetails
 
 from styles import BACKGROUND, CARD, TEXT, SECONDARY_TEXT, BORDER
 
@@ -33,7 +36,8 @@ class ApplicationsPage(QWidget):
 
         self.setup_ui()
         self.apply_styles()
-
+        self.toast = Toast(self)
+        self.load_demo_data()
     def setup_ui(self):
 
         # Main layout
@@ -221,7 +225,7 @@ class ApplicationsPage(QWidget):
 
         self.columns_btn = QPushButton()
         self.columns_btn.setObjectName("resetButton")
-        self.columns_btn.setFixedSize(40, 34)
+        self.columns_btn.setFixedSize(34, 34)
         self.columns_btn.setIcon(QIcon(self.create_icon("columns", "#475569")))
         self.columns_btn.setToolTip("Show or hide columns")
         self.columns_btn.setAccessibleName("Column visibility")
@@ -269,6 +273,9 @@ class ApplicationsPage(QWidget):
         self.table.setAlternatingRowColors(True)
         self.table.setShowGrid(False)
         self.table.setSortingEnabled(True)
+        self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.table.customContextMenuRequested.connect(self.show_table_menu)
+        self.table.cellDoubleClicked.connect(lambda row, col: self.show_record_details(row))
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.column_actions = []
@@ -444,7 +451,14 @@ class ApplicationsPage(QWidget):
             self.return_layout.addWidget(button)
 
         self.records_layout.addWidget(footer)
-        self.main_layout.addWidget(self.records_panel, 1)
+        self.records_body = QWidget(self.content)
+        self.records_body_layout = QHBoxLayout(self.records_body)
+        self.records_body_layout.setContentsMargins(0, 0, 0, 0)
+        self.records_body_layout.setSpacing(8)
+        self.records_body_layout.addWidget(self.records_panel, 1)
+        self.details_drawer = ApplicationDetails(self.records_body)
+        self.records_body_layout.addWidget(self.details_drawer)
+        self.main_layout.addWidget(self.records_body, 1)
 
         # Pointer cursor
         for button in self.findChildren(QPushButton):
@@ -454,6 +468,62 @@ class ApplicationsPage(QWidget):
                     Qt.CursorShape.PointingHandCursor
                 )
 
+        self.update_empty_state()
+
+    def record_values(self, row):
+        values = []
+        for col in range(self.table.columnCount()):
+            item = self.table.item(row, col)
+            widget = self.table.cellWidget(row, col)
+            label = widget.findChild(QLabel) if widget else None
+            values.append(item.text() if item else label.text() if label else "")
+        return values
+
+    def show_table_menu(self, pos):
+        index = self.table.indexAt(pos)
+        if not index.isValid():
+            return
+        row = index.row()
+        self.table.selectRow(row)
+        values = self.record_values(row)
+        menu = QMenu(self.table)
+        details = menu.addAction("View Details")
+        menu.addSeparator()
+        actions = {}
+        for label, col in (("Application ID", 0), ("Name", 1), ("Email", 2)):
+            action = menu.addAction("Copy " + label)
+            action.setEnabled(bool(values[col].strip()))
+            actions[action] = (label, values[col])
+        entire = menu.addAction("Copy Entire Row")
+        actions[entire] = ("Row", "\t".join(values))
+        selected = menu.exec(self.table.viewport().mapToGlobal(pos))
+        if selected is details:
+            self.show_record_details(row)
+        elif selected in actions:
+            label, value = actions[selected]
+            QApplication.clipboard().setText(value)
+            self.toast.notify(label + " copied", "Copied to clipboard successfully.")
+        menu.deleteLater()
+
+    def show_record_details(self, row):
+        if not 0 <= row < self.table.rowCount():
+            return
+        keys = ("id", "name", "email", "date", "status", "mentor", "meeting")
+        record = dict(zip(keys, self.record_values(row)))
+        self.details_drawer.show_record(record)
+
+    def load_demo_data(self):
+        # Temporary local UI test; remove the call before pushing.
+        records = [
+            ("APP-001", "Alex Morgan", "alex@example.com", "28.12.2026", "Accepted", "John Smith", "Defined"),
+            ("APP-002", "Sarah Wilson", "sarah@example.com", "29.12.2026", "Pending", "Not assigned", "Not Defined"),
+        ]
+        self.table.setSortingEnabled(False)
+        self.table.setRowCount(len(records))
+        for row, record in enumerate(records):
+            for col, value in enumerate(record):
+                self.table.setItem(row, col, QTableWidgetItem(value))
+        self.table.setSortingEnabled(True)
         self.update_empty_state()
 
     def set_column_visible(self, column, visible):
@@ -856,4 +926,4 @@ QMenu::indicator {{
     height: 16px;
 }}
 
-        """)
+        """) 
