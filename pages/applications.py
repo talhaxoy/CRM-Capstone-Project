@@ -9,11 +9,14 @@ from PyQt6.QtWidgets import (
     QHeaderView,
     QButtonGroup,
     QFrame,
-    QSizePolicy, QMenu, QAbstractItemView
+    QSizePolicy, QMenu, QAbstractItemView, QApplication, QTableWidgetItem
 )
 
 from PyQt6.QtCore import Qt, QSize
 from PyQt6.QtGui import QIcon, QPixmap, QPainter, QPen, QColor
+
+from components.toast import Toast
+from components.application_details import ApplicationDetails
 
 from styles import BACKGROUND, CARD, TEXT, SECONDARY_TEXT, BORDER
 
@@ -33,7 +36,8 @@ class ApplicationsPage(QWidget):
 
         self.setup_ui()
         self.apply_styles()
-
+        self.toast = Toast(self)
+        self.load_demo_data()  # Enable only for local testing
     def setup_ui(self):
 
         # Main layout
@@ -199,6 +203,7 @@ class ApplicationsPage(QWidget):
             button = QPushButton(f"{title}  ·  0")
             button.setObjectName("filterButton")
             button.setFixedHeight(32)
+            button.setMinimumWidth(120)
             button.setCheckable(True)
             button.setIcon(QIcon(self.create_icon(icon, color, 18)))
             button.setIconSize(QSize(18, 18))
@@ -220,7 +225,7 @@ class ApplicationsPage(QWidget):
 
         self.columns_btn = QPushButton()
         self.columns_btn.setObjectName("resetButton")
-        self.columns_btn.setFixedSize(40, 34)
+        self.columns_btn.setFixedSize(34, 34)
         self.columns_btn.setIcon(QIcon(self.create_icon("columns", "#475569")))
         self.columns_btn.setToolTip("Show or hide columns")
         self.columns_btn.setAccessibleName("Column visibility")
@@ -268,6 +273,9 @@ class ApplicationsPage(QWidget):
         self.table.setAlternatingRowColors(True)
         self.table.setShowGrid(False)
         self.table.setSortingEnabled(True)
+        self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.table.customContextMenuRequested.connect(self.show_table_menu)
+        self.table.cellDoubleClicked.connect(lambda row, col: self.show_record_details(row))
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.column_actions = []
@@ -287,7 +295,7 @@ class ApplicationsPage(QWidget):
         self.empty_state.setObjectName("emptyState")
 
         self.empty_state.setAttribute(
-            Qt.WidgetAttribute.WA_TransparentForMouseEvents
+            Qt.WidgetAttribute.WA_TransparentForMouseEvents, False
         )
 
         self.empty_content = QVBoxLayout(self.empty_state)
@@ -334,6 +342,11 @@ class ApplicationsPage(QWidget):
 
         self.empty_content.addWidget(self.empty_title)
         self.empty_content.addWidget(self.empty_description)
+        self.clear_filters_btn = QPushButton("Clear Filters")
+        self.clear_filters_btn.setObjectName("clearFiltersButton")
+        self.clear_filters_btn.clicked.connect(self.reset_filters)
+        self.empty_content.addWidget(self.clear_filters_btn, alignment=Qt.AlignmentFlag.AlignHCenter)
+        self.clear_filters_btn.hide()
 
         self.empty_content.addStretch()
 
@@ -443,7 +456,14 @@ class ApplicationsPage(QWidget):
             self.return_layout.addWidget(button)
 
         self.records_layout.addWidget(footer)
-        self.main_layout.addWidget(self.records_panel, 1)
+        self.records_body = QWidget(self.content)
+        self.records_body_layout = QHBoxLayout(self.records_body)
+        self.records_body_layout.setContentsMargins(0, 0, 0, 0)
+        self.records_body_layout.setSpacing(8)
+        self.records_body_layout.addWidget(self.records_panel, 1)
+        self.details_drawer = ApplicationDetails(self.records_body)
+        self.records_body_layout.addWidget(self.details_drawer)
+        self.main_layout.addWidget(self.records_body, 1)
 
         # Pointer cursor
         for button in self.findChildren(QPushButton):
@@ -453,6 +473,66 @@ class ApplicationsPage(QWidget):
                     Qt.CursorShape.PointingHandCursor
                 )
 
+        self.search_input.textChanged.connect(self.update_empty_state)
+        self.filter_group.buttonClicked.connect(self.update_empty_state)
+        self.table.model().dataChanged.connect(self.update_empty_state)
+        self.table.model().layoutChanged.connect(self.update_empty_state)
+        self.update_empty_state()
+
+    def record_values(self, row):
+        values = []
+        for col in range(self.table.columnCount()):
+            item = self.table.item(row, col)
+            widget = self.table.cellWidget(row, col)
+            label = widget.findChild(QLabel) if widget else None
+            values.append(item.text() if item else label.text() if label else "")
+        return values
+
+    def show_table_menu(self, pos):
+        index = self.table.indexAt(pos)
+        if not index.isValid():
+            return
+        row = index.row()
+        self.table.selectRow(row)
+        values = self.record_values(row)
+        menu = QMenu(self.table)
+        details = menu.addAction("View Details")
+        menu.addSeparator()
+        actions = {}
+        for label, col in (("Application ID", 0), ("Name", 1), ("Email", 2)):
+            action = menu.addAction("Copy " + label)
+            action.setEnabled(bool(values[col].strip()))
+            actions[action] = (label, values[col])
+        entire = menu.addAction("Copy Entire Row")
+        actions[entire] = ("Row", "\t".join(values))
+        selected = menu.exec(self.table.viewport().mapToGlobal(pos))
+        if selected is details:
+            self.show_record_details(row)
+        elif selected in actions:
+            label, value = actions[selected]
+            QApplication.clipboard().setText(value)
+            self.toast.notify(label + " copied", "Copied to clipboard successfully.")
+        menu.deleteLater()
+
+    def show_record_details(self, row):
+        if not 0 <= row < self.table.rowCount():
+            return
+        keys = ("id", "name", "email", "date", "status", "mentor", "meeting")
+        record = dict(zip(keys, self.record_values(row)))
+        self.details_drawer.show_record(record)
+
+    def load_demo_data(self):
+        # Temporary local UI test; remove the call before pushing.
+        records = [
+            ("APP-001", "Alex Morgan", "alex@example.com", "28.12.2026", "Accepted", "John Smith", "Defined"),
+            ("APP-002", "Sarah Wilson", "sarah@example.com", "29.12.2026", "Pending", "Not assigned", "Not Defined"),
+        ]
+        self.table.setSortingEnabled(False)
+        self.table.setRowCount(len(records))
+        for row, record in enumerate(records):
+            for col, value in enumerate(record):
+                self.table.setItem(row, col, QTableWidgetItem(value))
+        self.table.setSortingEnabled(True)
         self.update_empty_state()
 
     def set_column_visible(self, column, visible):
@@ -470,6 +550,7 @@ class ApplicationsPage(QWidget):
     def reset_filters(self):
         self.search_input.clear()
         self.all_applications_btn.setChecked(True)
+        self.update_empty_state()
 
     def create_status_badge(self, status):
 
@@ -516,7 +597,9 @@ class ApplicationsPage(QWidget):
         return container
     def create_icon(self, icon_type, color, size=20):
 
-        pixmap = QPixmap(size, size)
+        scale = 3
+        pixmap = QPixmap(size * scale, size * scale)
+        pixmap.setDevicePixelRatio(scale)
         pixmap.fill(Qt.GlobalColor.transparent)
 
         painter = QPainter(pixmap)
@@ -632,15 +715,39 @@ class ApplicationsPage(QWidget):
     # ==========================
 
     def update_empty_state(self, *args):
-
-        count = self.table.rowCount()
-
-        self.empty_state.setVisible(count == 0)
-
-        self.record_count.setText(
-            f"Showing {count} of {count} applications"
-        )
-        self.all_applications_btn.setText(f"All  ·  {count}")
+        total = self.table.rowCount()
+        query = self.search_input.text().strip().casefold()
+        defined_only = self.meeting_defined_btn.isChecked()
+        pending_only = self.meeting_not_defined_btn.isChecked()
+        defined = pending = visible = 0
+        for row in range(total):
+            values = self.record_values(row)
+            meeting = values[6].strip().casefold()
+            is_defined = meeting == "defined"
+            is_pending = meeting in ("not defined", "pending", "")
+            defined += int(is_defined)
+            pending += int(is_pending)
+            matches_search = all(term in " ".join(values).casefold()
+                                 for term in query.split())
+            matches_filter = ((not defined_only and not pending_only)
+                              or (defined_only and is_defined)
+                              or (pending_only and is_pending))
+            show = matches_search and matches_filter
+            self.table.setRowHidden(row, not show)
+            visible += int(show)
+        self.all_applications_btn.setText(f"All  ·  {total}")
+        self.meeting_defined_btn.setText(f"Defined  ·  {defined}")
+        self.meeting_not_defined_btn.setText(f"Pending  ·  {pending}")
+        self.record_count.setText(f"Showing {visible} of {total} applications")
+        self.empty_state.setVisible(visible == 0)
+        no_results = total > 0 and visible == 0
+        self.empty_title.setText("No matching applications" if no_results else "No applications yet")
+        self.empty_description.setText("Try a different search or clear your filters." if no_results else "Application records will appear here.")
+        self.empty_icon.setPixmap(self.create_icon("search" if no_results else "inbox", self.primary, 36))
+        self.clear_filters_btn.setVisible(no_results)
+        if visible == 0 and hasattr(self, "details_drawer"):
+            if not self.details_drawer.isHidden():
+                self.details_drawer.close_panel()
 
     # ==========================
     # PAGE STYLING
@@ -728,6 +835,7 @@ class ApplicationsPage(QWidget):
                 border-bottom: 2px solid transparent;
                 padding: 0px 12px;
                 font-size: 12px;
+                font-weight: 600;
             }}
             QPushButton#filterButton:hover {{
                 color: {self.primary};
@@ -748,6 +856,12 @@ class ApplicationsPage(QWidget):
                 border: 1px solid {BORDER};
                 border-radius: 8px;
             }}
+
+            QPushButton#resetButton::menu-indicator {{
+                image: none;
+                width: 0px;
+            }}
+            
             QPushButton#resetButton:checked {{ background-color: #CCFBF1; color: #0F766E; }}
             QPushButton#resetButton:hover {{ background-color: {self.light_accent}; }}
             QPushButton#resetButton:pressed {{ background-color: #CCFBF1; }}
@@ -787,6 +901,15 @@ class ApplicationsPage(QWidget):
                 border-radius: 30px;
             }}
 
+            QPushButton#clearFiltersButton {{
+                background-color: #F0FDFA;
+                color: #0F766E;
+                border: 1px solid #CCFBF1;
+                border-radius: 8px;
+                padding: 6px 12px;
+                font-weight: 600;
+            }}
+            QPushButton#clearFiltersButton:hover {{ background-color: #CCFBF1; }}
             QLabel#emptyTitle {{
                 color: #334155;
                 font-size: 17px;
@@ -846,4 +969,4 @@ QMenu::indicator {{
     height: 16px;
 }}
 
-        """)
+        """)   
