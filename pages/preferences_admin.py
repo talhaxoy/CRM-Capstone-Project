@@ -62,9 +62,8 @@ class AdminPreferencesPage(QWidget):
             QLabel#sectionTitle {{ font-size: 17px; font-weight: 600; }}
             QLabel#helpText {{ color: {SECONDARY_TEXT}; font-size: 13px; }}
             QLabel#fieldLabel {{ color: {SECONDARY_TEXT}; font-size: 12px; font-weight: 600; }}
-            QLabel#roleCue {{ color: #6D28D9; background-color: #F3E8FF; border: 1px solid #DDD6FE; border-radius: 10px; padding: 3px 9px; font-size: 10px; font-weight: 700; }}
             QLabel#saveStatus {{ color: {SECONDARY_TEXT}; font-size: 12px; }}
-            QFrame#settingsCard {{ background-color: {CARD}; border: 1px solid {BORDER}; border-radius: 12px; }}
+            QFrame#settingsCard {{ background-color: {CARD}; border: 1px solid {BORDER}; border-top: 4px solid {PRIMARY}; border-radius: 12px; }}
             QLineEdit, QComboBox {{ background-color: {CARD}; color: {TEXT}; border: 1px solid {BORDER}; border-radius: 8px; padding: 9px 11px; }}
             QLineEdit:hover, QComboBox:hover {{ border-color: {ACCENT}; }}
             QLineEdit:focus, QComboBox:focus {{ border-color: {PRIMARY}; }}
@@ -104,8 +103,6 @@ class AdminPreferencesPage(QWidget):
         heading.addLayout(heading_text)
         heading.addStretch()
 
-        self.role_cue = QLabel("ADMIN")
-        self.role_cue.setObjectName("roleCue")
         self.admin_button = QPushButton("Admin")
         self.admin_button.setObjectName("adminButton")
         self.admin_button.clicked.connect(
@@ -118,7 +115,6 @@ class AdminPreferencesPage(QWidget):
             lambda: self.controller.show_page("applications")
         )
 
-        heading.addWidget(self.role_cue)
         heading.addWidget(self.admin_button)
         heading.addWidget(self.close_button)
         root.addLayout(heading)
