@@ -63,7 +63,7 @@ class PreferencesPage(QWidget):
             QLabel#helpText {{ color: {SECONDARY_TEXT}; font-size: 13px; }}
             QLabel#fieldLabel {{ color: {SECONDARY_TEXT}; font-size: 12px; font-weight: 600; }}
             QLabel#saveStatus {{ color: {SECONDARY_TEXT}; font-size: 12px; }}
-            QFrame#settingsCard {{ background-color: {CARD}; border: 1px solid {BORDER}; border-radius: 12px; }}
+            QFrame#settingsCard {{ background-color: {CARD}; border: 1px solid {BORDER}; border-top: 4px solid {PRIMARY}; border-radius: 12px; }}
             QLineEdit, QComboBox {{ background-color: {CARD}; color: {TEXT}; border: 1px solid {BORDER}; border-radius: 8px; padding: 9px 11px; }}
             QLineEdit:hover, QComboBox:hover {{ border-color: {ACCENT}; }}
             QLineEdit:focus, QComboBox:focus {{ border-color: {PRIMARY}; }}
