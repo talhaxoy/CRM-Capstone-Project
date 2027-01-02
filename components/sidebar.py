@@ -1,18 +1,24 @@
-
 from PyQt6.QtWidgets import (
     QFrame,
     QWidget,
     QVBoxLayout,
     QHBoxLayout,
     QLabel,
-    QPushButton
+    QPushButton,
+    QMenu,
+    QWidgetAction,
+    QSizePolicy
 )
 
 from PyQt6.QtCore import (
     Qt,
     QSize,
     QVariantAnimation,
-    QEasingCurve
+    QEasingCurve,
+    QPropertyAnimation,
+    QPoint,
+    QPointF, QRectF,
+    pyqtSignal
 )
 
 from PyQt6.QtGui import (
@@ -20,10 +26,42 @@ from PyQt6.QtGui import (
     QPixmap,
     QPainter,
     QPen,
-    QColor
+    QColor,
+    QGuiApplication, QLinearGradient, QFont
 )
 
-from styles import SIDEBAR, SIDEBAR_WIDTH
+from styles import SIDEBAR, SIDEBAR_WIDTH, PRIMARY, ACCENT
+
+
+class ProfileCard(QFrame):
+    clicked = pyqtSignal()
+
+    def __init__(self):
+        super().__init__()
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setAccessibleName("Current account profile")
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            event.accept()
+        else:
+            super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if (event.button() == Qt.MouseButton.LeftButton
+                and self.rect().contains(event.position().toPoint())):
+            self.clicked.emit()
+            event.accept()
+        else:
+            super().mouseReleaseEvent(event)
+
+    def keyPressEvent(self, event):
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+            self.clicked.emit()
+            event.accept()
+        else:
+            super().keyPressEvent(event)
 
 
 class Sidebar(QFrame):
@@ -35,12 +73,14 @@ class Sidebar(QFrame):
         self.collapsed_width = 64
         self.is_collapsed = False
         self.is_admin = False
+        self.is_logged_in = False
         self.active_page = "preferences"
 
         self.setFixedWidth(self.expanded_width)
         self.setObjectName("sidebar")
 
         self.setup_ui()
+        self.setup_profile_menu()
         self.setup_animation()
         self.apply_styles()
         self.set_role(False)
@@ -67,7 +107,7 @@ class Sidebar(QFrame):
             Qt.AlignmentFlag.AlignCenter
         )
         self.logo_icon.setPixmap(
-            self.create_icon("logo", "#FFFFFF", 25)
+            self.create_nexus_logo(38)
         )
 
         self.brand_text = QWidget()
@@ -75,10 +115,13 @@ class Sidebar(QFrame):
         brand_text_layout.setContentsMargins(0, 0, 0, 0)
         brand_text_layout.setSpacing(2)
 
-        self.logo = QLabel("Nexus CRM")
+        self.logo = QLabel("NEXUS")
         self.logo.setObjectName("brandTitle")
+        font = QFont("Segoe UI")
+        font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 2)
+        self.logo.setFont(font)
 
-        self.brand_subtitle = QLabel("Workspace")
+        self.brand_subtitle = QLabel("C R M")
         self.brand_subtitle.setObjectName("brandSubtitle")
 
         brand_text_layout.addWidget(self.logo)
@@ -159,7 +202,9 @@ class Sidebar(QFrame):
         self.main_layout.addWidget(self.create_separator())
         self.main_layout.addSpacing(8)
 
-        self.profile_card = QFrame()
+        self.profile_card = ProfileCard()
+        self.profile_card.clicked.connect(self.toggle_profile)
+        self.profile_card.setToolTip("View current account")
         self.profile_card.setObjectName("profileCard")
 
         profile_layout = QHBoxLayout(self.profile_card)
@@ -180,6 +225,9 @@ class Sidebar(QFrame):
 
         self.profile_name = QLabel("User")
         self.profile_name.setObjectName("profileName")
+        self.profile_name.setTextFormat(Qt.TextFormat.PlainText)
+        self.profile_name.setMinimumWidth(0)
+        self.profile_name.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
 
         self.profile_role = QLabel("Standard account")
         self.profile_role.setObjectName("profileRole")
@@ -190,6 +238,9 @@ class Sidebar(QFrame):
         profile_layout.addWidget(self.avatar)
         profile_layout.addWidget(self.profile_text, 1)
 
+        # Mouse clicks on labels are handled by the card itself.
+        self.avatar.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.profile_text.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.main_layout.addWidget(self.profile_card)
 
         # Logout button
@@ -269,12 +320,13 @@ class Sidebar(QFrame):
 
     def set_active_page(self, page_name):
 
+        self.close_profile()
         page_colors = {
             "preferences": ("#312E81", "#818CF8", "#C7D2FE"),
             "preferences_admin": ("#4C1D95", "#A78BFA", "#DDD6FE"),
             "applications": ("#134E4A", "#2DD4BF", "#99F6E4"),
             "mentor_interview": ("#1E3A8A", "#60A5FA", "#BFDBFE"),
-            "interviews": ("#78350F", "#F59E0B", "#FDE68A"),
+            "interviews": ("#0C4A6E", "#38BDF8", "#BAE6FD"),
             "admin": ("#4C1D95", "#A78BFA", "#DDD6FE")
         }
 
@@ -328,30 +380,160 @@ class Sidebar(QFrame):
     # USER ROLE
     # ==========================================
 
+    def _sync_profile_from_window(self):
+        window = self.window()
+        if window is self:
+            return
+        self.is_logged_in = bool(getattr(window, "is_logged_in", False))
+        if not self.is_logged_in:
+            self.close_profile()
+
     def set_role(self, is_admin):
-
+        self._sync_profile_from_window()
         self.is_admin = bool(is_admin)
-
         self.management_section.setVisible(self.is_admin)
         self.admin_btn.setVisible(self.is_admin)
-
-        if self.is_admin:
-
-            self.avatar.setText("A")
-            self.profile_name.setText("Administrator")
-            self.profile_role.setText("Admin account")
-
-        else:
-
-            self.avatar.setText("U")
-            self.profile_name.setText("User")
-            self.profile_role.setText("Standard account")
-
-        self.avatar.setProperty(
-            "admin", self.is_admin
-        )
-
+        role = "Admin" if self.is_admin else "User"
+        account = "Administrator account" if self.is_admin else "Standard account"
+        name = role
+        initials = "A" if self.is_admin else "U"
+        self.avatar.setText(initials or "?")
+        self.profile_name.setText(name)
+        self.profile_role.setText(account)
+        self.profile_card.setToolTip(f"{name} — {account}")
+        self.profile_card.setAccessibleName(f"View profile: {name}")
+        self.avatar.setProperty("admin", self.is_admin)
         self.refresh_style(self.avatar)
+
+        self.popup_name.setText(name)
+        self.popup_role.setText(account)
+        self.popup_avatar.setText(initials or "?")
+        bg, fg = ("#581C87", "#E9D5FF") if self.is_admin else ("#312E81", "#C7D2FE")
+        self.popup_avatar.setStyleSheet(
+            f"background: {bg}; color: {fg}; border-radius: 18px; "
+            "font-size: 15px; font-weight: 700;"
+        )
+        self.popup_session.setText("Active session" if self.is_logged_in else "Signed out")
+
+    def set_session(self, username, is_admin, is_logged_in=True):
+        self.close_profile()
+        self.is_logged_in = bool(is_logged_in)
+        self.set_role(bool(is_admin) if self.is_logged_in else False)
+
+    # ==========================================
+    # CURRENT USER PROFILE
+    # ==========================================
+
+    def setup_profile_menu(self):
+        self.profile_menu = QMenu(self)
+        self.profile_menu.setFixedWidth(244)
+        self.profile_menu.setStyleSheet("""
+            QMenu {
+                background-color: #1E293B;
+                border: 1px solid #475569;
+                border-radius: 10px;
+                padding: 4px;
+            }
+            QMenu::item { background: transparent; padding: 0px; }
+            QMenu::item:selected { background: transparent; }
+        """)
+        card = QWidget(self.profile_menu)
+        card.setStyleSheet("background: transparent; border: none;")
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(9)
+
+        heading = QHBoxLayout()
+        heading.setSpacing(10)
+        self.popup_avatar = QLabel("U")
+        self.popup_avatar.setFixedSize(36, 36)
+        self.popup_avatar.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        heading.addWidget(self.popup_avatar, alignment=Qt.AlignmentFlag.AlignTop)
+
+        info = QVBoxLayout()
+        info.setSpacing(3)
+        self.popup_name = QLabel()
+        self.popup_name.setTextFormat(Qt.TextFormat.PlainText)
+        self.popup_name.setWordWrap(True)
+        self.popup_name.setStyleSheet("color: #FFFFFF; font-size: 14px; font-weight: 700;")
+        self.popup_role = QLabel()
+        self.popup_role.setStyleSheet("color: #CBD5E1; font-size: 11px;")
+        info.addWidget(self.popup_name)
+        info.addWidget(self.popup_role)
+        heading.addLayout(info, 1)
+        layout.addLayout(heading)
+
+        line = QFrame()
+        line.setFixedHeight(1)
+        line.setStyleSheet("background: #334155; border: none;")
+        layout.addWidget(line)
+
+        session_row = QHBoxLayout()
+        session_row.setSpacing(7)
+        dot = QLabel()
+        dot.setFixedSize(7, 7)
+        dot.setStyleSheet("background: #34D399; border-radius: 3px;")
+        self.popup_session = QLabel()
+        self.popup_session.setStyleSheet("color: #86EFAC; font-size: 12px;")
+        session_row.addWidget(dot)
+        session_row.addWidget(self.popup_session)
+        session_row.addStretch()
+        layout.addLayout(session_row)
+
+        action = QWidgetAction(self.profile_menu)
+        action.setDefaultWidget(card)
+        self.profile_menu.addAction(action)
+
+        self.profile_animation = QPropertyAnimation(self.profile_menu, b"windowOpacity", self)
+        self.profile_animation.setDuration(180)
+        self.profile_animation.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self.profile_menu.aboutToHide.connect(self._profile_hidden)
+
+    def toggle_profile(self):
+        if not self.is_logged_in:
+            return
+        if self.profile_menu.isVisible():
+            self.close_profile()
+            return
+
+        self.profile_menu.ensurePolished()
+        self.profile_menu.adjustSize()
+        anchor = self.profile_card.mapToGlobal(QPoint(0, 0))
+        size = self.profile_menu.sizeHint()
+        popup_width = self.profile_menu.width()
+        screen = QGuiApplication.screenAt(anchor) or self.screen()
+        area = screen.availableGeometry()
+        # Prefer an anchored popover above the existing bottom card.
+        x = self.profile_card.mapToGlobal(QPoint(0, 0)).x()
+        if self.is_collapsed:
+            x += self.profile_card.width() + 8
+        x = max(area.left(), min(x, area.right() - popup_width + 1))
+        y = max(area.top(), anchor.y() - size.height() - 8)
+
+        self.profile_card.setProperty("open", True)
+        self.refresh_style(self.profile_card)
+        self.profile_animation.stop()
+        self.profile_menu.setWindowOpacity(0.0)
+        self.profile_menu.popup(QPoint(x, y))
+        self.profile_animation.setStartValue(0.0)
+        self.profile_animation.setEndValue(1.0)
+        self.profile_animation.start()
+
+    def close_profile(self):
+        if self.profile_menu.isVisible():
+            self.profile_menu.hide()
+
+    def _profile_hidden(self):
+        self.profile_menu.setAttribute(Qt.WidgetAttribute.WA_NoMouseReplay, True)
+        self.profile_animation.stop()
+        self.profile_menu.setWindowOpacity(1.0)
+        self.profile_card.setProperty("open", False)
+        self.refresh_style(self.profile_card)
+
+    def hideEvent(self, event):
+        if hasattr(self, "profile_menu"):
+            self.close_profile()
+        super().hideEvent(event)
 
     # ==========================================
     # COLLAPSE ANIMATION
@@ -381,6 +563,7 @@ class Sidebar(QFrame):
 
     def toggle_sidebar(self):
 
+        self.close_profile()
         self.width_animation.stop()
 
         self.is_collapsed = not self.is_collapsed
@@ -450,6 +633,59 @@ class Sidebar(QFrame):
     # ==========================================
     # CUSTOM ICONS
     # ==========================================
+
+    def create_nexus_logo(self, size=38):
+
+        pixmap = QPixmap(size * 3, size * 3)
+        pixmap.setDevicePixelRatio(3)
+        pixmap.fill(Qt.GlobalColor.transparent)
+
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.scale(size / 52, size / 52)
+
+        gradient = QLinearGradient(0, 0, 52, 52)
+        gradient.setColorAt(0, QColor(ACCENT))
+        gradient.setColorAt(1, QColor(PRIMARY))
+
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(gradient)
+
+        painter.drawRoundedRect(
+            QRectF(0, 0, 52, 52), 13, 13
+        )
+
+        points = [
+            QPointF(14, 13),
+            QPointF(38, 13),
+            QPointF(14, 39),
+            QPointF(38, 39)
+        ]
+
+        pen = QPen(QColor("white"))
+        pen.setWidthF(2.2)
+        painter.setPen(pen)
+
+        connections = [
+            (0, 2),
+            (0, 3),
+            (1, 3),
+            (0, 1),
+            (2, 3)
+        ]
+
+        for start, end in connections:
+            painter.drawLine(points[start], points[end])
+
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor("white"))
+
+        for point in points:
+            painter.drawEllipse(point, 3.5, 3.5)
+
+        painter.end()
+
+        return pixmap
 
     def create_icon(self, icon_type, color, size=20):
 
@@ -581,7 +817,7 @@ class Sidebar(QFrame):
             }}
 
             QLabel#logoIcon {{
-                background-color: #4F46E5;
+                background-color: transparent;
                 border-radius: 10px;
             }}
 
@@ -592,7 +828,8 @@ class Sidebar(QFrame):
             }}
 
             QLabel#brandSubtitle {{
-                color: #94A3B8;
+                color: {ACCENT};
+                font-weight: 600;
                 font-size: 11px;
             }}
 
@@ -669,6 +906,13 @@ class Sidebar(QFrame):
                 background-color: #1E293B;
                 border: 1px solid #334155;
                 border-radius: 9px;
+            }}
+
+            QFrame#profileCard:hover,
+            QFrame#profileCard:focus,
+            QFrame#profileCard[open="true"] {{
+                background-color: #334155;
+                border: 1px solid #64748B;
             }}
 
             QLabel#avatar {{

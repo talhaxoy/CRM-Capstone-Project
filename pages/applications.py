@@ -32,7 +32,7 @@ class ApplicationsPage(QWidget):
         self.primary = "#0F766E"
         self.hover = "#0D9488"
         self.pressed = "#115E59"
-        self.light_accent = "#F0FDFA"
+        self.light_accent = "#F5FAF9"
 
         self.setup_ui()
         self.apply_styles()
@@ -69,7 +69,7 @@ class ApplicationsPage(QWidget):
 
         self.title_icon = QLabel()
         self.title_icon.setObjectName("titleIcon")
-        self.title_icon.setFixedSize(32, 32)
+        self.title_icon.setFixedSize(36, 36)
         self.title_icon.setAlignment(
             Qt.AlignmentFlag.AlignCenter
         )
@@ -123,7 +123,7 @@ class ApplicationsPage(QWidget):
 
         toolbar_layout = QVBoxLayout(toolbar)
         toolbar_layout.setContentsMargins(10, 8, 10, 8)
-        toolbar_layout.setSpacing(10)
+        toolbar_layout.setSpacing(8)
 
         self.records_layout.addWidget(toolbar)
 
@@ -139,36 +139,37 @@ class ApplicationsPage(QWidget):
             "Search applications..."
         )
 
-        self.search_input.setMinimumHeight(34)
+        self.search_input.setFixedHeight(32)
         self.search_input.setMinimumWidth(90)
-        self.search_input.setMaximumWidth(400)
+        self.search_input.setMaximumWidth(320)
         self.search_input.addAction(QIcon(self.create_icon("search", "#94A3B8")), QLineEdit.ActionPosition.LeadingPosition)
         self.search_input.setClearButtonEnabled(True)
 
         self.search_btn = QPushButton("Search")
         self.search_btn.setObjectName("searchButton")
-        self.search_btn.setMinimumHeight(34)
-        self.search_btn.setMinimumWidth(76)
+        self.search_btn.setFixedSize(85, 32)
 
         self.search_btn.setIcon(
             QIcon(self.create_icon("search", "#FFFFFF"))
         )
 
-        self.search_btn.setIconSize(QSize(18, 18))
+        self.search_btn.setIconSize(QSize(16, 16))
+        self.search_btn.setToolTip("Search applications")
+        self.search_btn.setAccessibleName("Search applications")
 
         self.search_layout.addWidget(self.search_input, 1)
-        self.search_btn.hide()
+        self.search_layout.addWidget(self.search_btn)
 
         # Reset button - improved icon
         self.reset_btn = QPushButton()
         self.reset_btn.setObjectName("resetButton")
-        self.reset_btn.setFixedSize(34, 34)
+        self.reset_btn.setFixedSize(32, 32)
 
         self.reset_btn.setIcon(
             QIcon(self.create_icon("reset", self.primary, 24))
         )
 
-        self.reset_btn.setIconSize(QSize(22, 22))
+        self.reset_btn.setIconSize(QSize(18, 18))
 
         self.reset_btn.setToolTip(
             "Reset search and filters"
@@ -203,10 +204,10 @@ class ApplicationsPage(QWidget):
             button = QPushButton(f"{title}  ·  0")
             button.setObjectName("filterButton")
             button.setFixedHeight(32)
-            button.setMinimumWidth(120)
+            button.setMinimumWidth(108)
             button.setCheckable(True)
             button.setIcon(QIcon(self.create_icon(icon, color, 18)))
-            button.setIconSize(QSize(18, 18))
+            button.setIconSize(QSize(16, 16))
             button.setToolTip(title)
             self.filter_group.addButton(button)
             self.filter_buttons.append(button)
@@ -225,14 +226,16 @@ class ApplicationsPage(QWidget):
 
         self.columns_btn = QPushButton()
         self.columns_btn.setObjectName("resetButton")
-        self.columns_btn.setFixedSize(34, 34)
+        self.columns_btn.setFixedSize(32, 32)
+        self.columns_btn.setIconSize(QSize(16, 16))
         self.columns_btn.setIcon(QIcon(self.create_icon("columns", "#475569")))
         self.columns_btn.setToolTip("Show or hide columns")
         self.columns_btn.setAccessibleName("Column visibility")
         self.columns_btn.setMenu(QMenu(self.columns_btn))
         self.compact_btn = QPushButton()
         self.compact_btn.setObjectName("resetButton")
-        self.compact_btn.setFixedSize(34, 34)
+        self.compact_btn.setFixedSize(32, 32)
+        self.compact_btn.setIconSize(QSize(16, 16))
         self.compact_btn.setIcon(QIcon(self.create_icon("list", "#475569")))
         self.compact_btn.setToolTip("Toggle compact rows")
         self.compact_btn.setAccessibleName("Compact rows")
@@ -267,6 +270,7 @@ class ApplicationsPage(QWidget):
             header.setSectionResizeMode(col, QHeaderView.ResizeMode.Stretch)
         header.setMinimumSectionSize(45)
         header.setMinimumHeight(36)
+        header.setDefaultAlignment(Qt.AlignmentFlag.AlignCenter)
         self.table.verticalHeader().setVisible(False)
         self.table.verticalHeader().setMinimumSectionSize(24)
         self.table.verticalHeader().setDefaultSectionSize(38)
@@ -384,7 +388,7 @@ class ApplicationsPage(QWidget):
 
         self.return_btn = QPushButton()
         self.return_btn.setObjectName("returnButton")
-        self.return_btn.setFixedSize(40, 40)
+        self.return_btn.setFixedSize(36, 36)
 
         self.return_btn.setAccessibleName(
             "Return to Preferences Screen"
@@ -474,6 +478,8 @@ class ApplicationsPage(QWidget):
                 )
 
         self.search_input.textChanged.connect(self.update_empty_state)
+        self.search_input.returnPressed.connect(self.update_empty_state)
+        self.search_btn.clicked.connect(self.update_empty_state)
         self.filter_group.buttonClicked.connect(self.update_empty_state)
         self.table.model().dataChanged.connect(self.update_empty_state)
         self.table.model().layoutChanged.connect(self.update_empty_state)
@@ -760,7 +766,7 @@ class ApplicationsPage(QWidget):
             QLabel#pageTitle {{
                 font-size: 22px;
                 font-weight: bold;
-                color: {TEXT};
+                color: {self.primary};
             }}
 
             QLabel#subtitle {{
@@ -769,7 +775,7 @@ class ApplicationsPage(QWidget):
             }}
 
             QLabel#titleIcon {{
-                background-color: #CCFBF1;
+                background-color: #F5FAF9;
                 border-radius: 12px;
             }}
 
@@ -799,10 +805,12 @@ class ApplicationsPage(QWidget):
             QPushButton#searchButton {{
                 background-color: {self.primary};
                 color: white;
-                border: none;
+                border: 1px solid transparent;
                 border-radius: 8px;
-                font-weight: bold;
-                padding: 0px 16px;
+                font-size: 12px;
+                font-weight: 600;
+                text-align: center;
+                padding: 0px 6px;
             }}
 
             QPushButton#searchButton:hover {{
@@ -816,6 +824,7 @@ class ApplicationsPage(QWidget):
             QFrame#recordsPanel {{
                 background-color: {CARD};
                 border: 1px solid {BORDER};
+                border-top: 4px solid {self.primary};
                 border-radius: 12px;
             }}
             QWidget#recordsToolbar, QWidget#recordsFooter {{
@@ -827,30 +836,36 @@ class ApplicationsPage(QWidget):
                 color: {TEXT};
             }}
             QPushButton#filterButton {{
-                background-color: transparent;
-                color: {SECONDARY_TEXT};
-                border: none;
-                border: 1px solid transparent;
-                border-radius: 0px;
-                border-bottom: 2px solid transparent;
-                padding: 0px 12px;
+                background-color: {CARD};
+                color: {self.primary};
+                border: 1px solid {self.primary};
+                border-radius: 8px;
+                padding: 0px 6px;
                 font-size: 12px;
                 font-weight: 600;
+                text-align: center;
             }}
+
             QPushButton#filterButton:hover {{
-                color: {self.primary};
-                background-color: {self.light_accent};
+                background-color: {CARD};
+                border-color: {self.hover};
+                color: {self.hover};
             }}
+
             QPushButton#filterButton:checked {{
+                background-color: #F5FAF9;
                 color: {self.primary};
-                font-weight: bold;
-                border: none;
-                border-bottom: 2px solid {self.primary};
-                background-color: {self.light_accent};
+                border: 1px solid {self.primary};
+                padding: 0px 6px;
+                font-weight: 700;
             }}
+
             QPushButton#filterButton:pressed {{
-                background-color: #CCFBF1;
+                background-color: {CARD};
+                border-color: {self.pressed};
+                color: {self.pressed};
             }}
+
             QPushButton#resetButton, QPushButton#paginationButton {{
                 background-color: {CARD};
                 border: 1px solid {BORDER};
@@ -862,10 +877,24 @@ class ApplicationsPage(QWidget):
                 width: 0px;
             }}
             
-            QPushButton#resetButton:checked {{ background-color: #CCFBF1; color: #0F766E; }}
-            QPushButton#resetButton:hover {{ background-color: {self.light_accent}; }}
-            QPushButton#resetButton:pressed {{ background-color: #CCFBF1; }}
-            QPushButton#paginationButton:disabled {{ background-color: #F8FAFC; }}
+            QPushButton#resetButton:checked {{
+                background-color: {CARD};
+                border: 1px solid {self.primary};
+                color: {self.primary};
+            }}
+            QPushButton#resetButton:hover {{
+                background-color: {CARD};
+                border-color: {self.hover};
+            }}
+            QPushButton#resetButton:pressed {{
+                background-color: {CARD};
+                border-color: {self.pressed};
+            }}
+            QPushButton#paginationButton:disabled {{
+                background-color: {CARD};
+                border: 1px solid {BORDER};
+                color: #94A3B8;
+            }}
             QLabel#pageNumber {{ color: {SECONDARY_TEXT}; padding: 0 6px; }}
             QWidget#recordsFooter {{ border-top: 1px solid {BORDER}; }}
 
@@ -874,19 +903,19 @@ class ApplicationsPage(QWidget):
                 alternate-background-color: {BACKGROUND};
                 color: {TEXT};
                 border: none;
-                selection-background-color: #CCFBF1;
+                selection-background-color: #E6F3F0;
                 selection-color: {TEXT};
             }}
 
             QHeaderView {{
-                background-color: #F1F5F9;
+                background-color: #F5FAF9;
             }}
 
             QHeaderView::section {{
-                background-color: #F1F5F9;
-                color: #475569;
+                background-color: #F5FAF9;
+                color: {self.primary};
                 font-size: 13px;
-                font-weight: bold;
+                font-weight: 600;
                 padding: 6px;
                 border: none;
                 border-bottom: 1px solid {BORDER};
@@ -902,14 +931,21 @@ class ApplicationsPage(QWidget):
             }}
 
             QPushButton#clearFiltersButton {{
-                background-color: #F0FDFA;
-                color: #0F766E;
-                border: 1px solid #CCFBF1;
+                background-color: {CARD};
+                color: {self.primary};
+                border: 1px solid {self.primary};
                 border-radius: 8px;
                 padding: 6px 12px;
                 font-weight: 600;
             }}
-            QPushButton#clearFiltersButton:hover {{ background-color: #CCFBF1; }}
+            QPushButton#clearFiltersButton:hover {{
+                background-color: {CARD};
+                border-color: {self.hover};
+            }}
+            QPushButton#clearFiltersButton:pressed {{
+                background-color: {CARD};
+                border-color: {self.pressed};
+            }}
             QLabel#emptyTitle {{
                 color: #334155;
                 font-size: 17px;
@@ -937,12 +973,13 @@ class ApplicationsPage(QWidget):
             }}
 
             QPushButton#returnButton:hover {{
-                background-color: #F1F5F9;
-                border-color: #94A3B8;
+                background-color: {CARD};
+                border-color: {self.hover};
             }}
 
             QPushButton#returnButton:pressed {{
-                background-color: #E2E8F0;
+                background-color: {CARD};
+                border-color: {self.pressed};
             }}
             QMenu {{
     background-color: #FFFFFF;
@@ -969,4 +1006,4 @@ QMenu::indicator {{
     height: 16px;
 }}
 
-        """)   
+        """)
