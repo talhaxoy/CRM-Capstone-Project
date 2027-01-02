@@ -1,5 +1,5 @@
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QColor, QPainter, QPen
+from PyQt6.QtCore import QSize, Qt
+from PyQt6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import (
     QButtonGroup,
     QCheckBox,
@@ -17,6 +17,57 @@ from PyQt6.QtWidgets import (
 
 from styles import ACCENT, BACKGROUND, BORDER, CARD, PRIMARY, SECONDARY_TEXT, TEXT
 
+
+def create_admin_module_icon(icon_name, color, size=20):
+    """Draw admin preference icons in the CRM line-icon style."""
+    pixmap = QPixmap(size * 3, size * 3)
+    pixmap.setDevicePixelRatio(3)
+    pixmap.fill(Qt.GlobalColor.transparent)
+
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.scale(size / 24, size / 24)
+
+    pen = QPen(QColor(color))
+    pen.setWidthF(1.8)
+    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+    pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+    painter.setPen(pen)
+
+    if icon_name == "workspace":
+        painter.drawRoundedRect(4, 3, 16, 18, 2, 2)
+        painter.drawLine(4, 9, 20, 9)
+        painter.drawRect(8, 12, 3, 3)
+        painter.drawRect(14, 12, 3, 3)
+        painter.drawLine(10, 21, 10, 16)
+        painter.drawLine(14, 21, 14, 16)
+    elif icon_name == "notifications":
+        painter.drawArc(6, 3, 12, 14, 0, 180 * 16)
+        painter.drawLine(6, 10, 6, 17)
+        painter.drawLine(18, 10, 18, 17)
+        painter.drawLine(6, 17, 18, 17)
+        painter.drawLine(4, 19, 20, 19)
+        painter.drawArc(9, 18, 6, 5, 0, 180 * 16)
+    elif icon_name == "members":
+        painter.drawEllipse(4, 4, 7, 7)
+        painter.drawEllipse(14, 6, 6, 6)
+        painter.drawArc(1, 13, 14, 10, 0, 180 * 16)
+        painter.drawArc(12, 14, 11, 9, 0, 180 * 16)
+    elif icon_name == "admin":
+        painter.drawLine(12, 3, 20, 6)
+        painter.drawLine(20, 6, 19, 14)
+        painter.drawLine(19, 14, 12, 21)
+        painter.drawLine(12, 21, 5, 14)
+        painter.drawLine(5, 14, 4, 6)
+        painter.drawLine(4, 6, 12, 3)
+        painter.drawLine(9, 12, 11, 14)
+        painter.drawLine(11, 14, 15, 10)
+    elif icon_name == "close":
+        painter.drawLine(6, 6, 18, 18)
+        painter.drawLine(18, 6, 6, 18)
+
+    painter.end()
+    return pixmap
 
 class ModernComboBox(QComboBox):
     """Combo box with a small custom chevron."""
@@ -105,11 +156,21 @@ class AdminPreferencesPage(QWidget):
 
         self.admin_button = QPushButton("Admin")
         self.admin_button.setObjectName("adminButton")
+        self.admin_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.admin_button.setIcon(
+            QIcon(create_admin_module_icon("admin", CARD))
+        )
+        self.admin_button.setIconSize(QSize(18, 18))
         self.admin_button.clicked.connect(
             lambda: self.controller.show_page("admin")
         )
         self.close_button = QPushButton("Close")
         self.close_button.setObjectName("closeButton")
+        self.close_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.close_button.setIcon(
+            QIcon(create_admin_module_icon("close", PRIMARY))
+        )
+        self.close_button.setIconSize(QSize(18, 18))
         self.close_button.setToolTip("Return to Applications")
         self.close_button.clicked.connect(
             lambda: self.controller.show_page("applications")
@@ -125,12 +186,30 @@ class AdminPreferencesPage(QWidget):
         self.module_group.setExclusive(True)
         self.module_buttons = []
 
-        for index, name in enumerate(
-            ["Workspace", "Notifications", "Member defaults"]
-        ):
+        module_names = [
+            ("Workspace", "workspace"),
+            ("Notifications", "notifications"),
+            ("Member defaults", "members"),
+        ]
+        for index, (name, icon_name) in enumerate(module_names):
             button = QPushButton(name)
             button.setObjectName("moduleButton")
             button.setCheckable(True)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+
+            icon = QIcon()
+            icon.addPixmap(
+                create_admin_module_icon(icon_name, PRIMARY),
+                QIcon.Mode.Normal,
+                QIcon.State.Off,
+            )
+            icon.addPixmap(
+                create_admin_module_icon(icon_name, CARD),
+                QIcon.Mode.Normal,
+                QIcon.State.On,
+            )
+            button.setIcon(icon)
+            button.setIconSize(QSize(18, 18))
             button.clicked.connect(
                 lambda checked=False, page=index: self.module_stack.setCurrentIndex(page)
             )

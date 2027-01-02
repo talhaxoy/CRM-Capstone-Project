@@ -1,5 +1,5 @@
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QColor, QPainter, QPen
+from PyQt6.QtCore import QSize, Qt
+from PyQt6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import (
     QButtonGroup,
     QCheckBox,
@@ -17,6 +17,46 @@ from PyQt6.QtWidgets import (
 
 from styles import ACCENT, BACKGROUND, BORDER, CARD, PRIMARY, SECONDARY_TEXT, TEXT
 
+
+def create_module_icon(icon_name, color, size=20):
+    """Draw a small line icon matching the CRM navigation icons."""
+    pixmap = QPixmap(size * 3, size * 3)
+    pixmap.setDevicePixelRatio(3)
+    pixmap.fill(Qt.GlobalColor.transparent)
+
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.scale(size / 24, size / 24)
+
+    pen = QPen(QColor(color))
+    pen.setWidthF(1.8)
+    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+    pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+    painter.setPen(pen)
+
+    if icon_name == "profile":
+        painter.drawEllipse(8, 3, 8, 8)
+        painter.drawArc(4, 13, 16, 12, 0, 180 * 16)
+    elif icon_name == "notifications":
+        painter.drawArc(6, 3, 12, 14, 0, 180 * 16)
+        painter.drawLine(6, 10, 6, 17)
+        painter.drawLine(18, 10, 18, 17)
+        painter.drawLine(6, 17, 18, 17)
+        painter.drawLine(4, 19, 20, 19)
+        painter.drawArc(9, 18, 6, 5, 0, 180 * 16)
+    elif icon_name == "appearance":
+        painter.drawLine(4, 6, 20, 6)
+        painter.drawEllipse(8, 3, 4, 6)
+        painter.drawLine(4, 12, 20, 12)
+        painter.drawEllipse(14, 9, 4, 6)
+        painter.drawLine(4, 18, 20, 18)
+        painter.drawEllipse(6, 15, 4, 6)
+    elif icon_name == "close":
+        painter.drawLine(6, 6, 18, 18)
+        painter.drawLine(18, 6, 6, 18)
+
+    painter.end()
+    return pixmap
 
 class ModernComboBox(QComboBox):
     """Combo box with a small custom chevron."""
@@ -99,6 +139,11 @@ class PreferencesPage(QWidget):
 
         self.close_button = QPushButton("Close")
         self.close_button.setObjectName("closeButton")
+        self.close_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.close_button.setIcon(
+            QIcon(create_module_icon("close", PRIMARY))
+        )
+        self.close_button.setIconSize(QSize(18, 18))
         self.close_button.setToolTip("Return to Applications")
         self.close_button.clicked.connect(
             lambda: self.controller.show_page("applications")
@@ -115,11 +160,26 @@ class PreferencesPage(QWidget):
         self.module_group.setExclusive(True)
 
         self.module_buttons = []
-        module_names = ["Profile", "Notifications", "Appearance"]
-        for index, name in enumerate(module_names):
+        module_names = [("Profile", "profile"), ("Notifications", "notifications"), ("Appearance", "appearance")]
+        for index, (name, icon_name) in enumerate(module_names):
             button = QPushButton(name)
             button.setObjectName("moduleButton")
             button.setCheckable(True)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+
+            icon = QIcon()
+            icon.addPixmap(
+                create_module_icon(icon_name, PRIMARY),
+                QIcon.Mode.Normal,
+                QIcon.State.Off,
+            )
+            icon.addPixmap(
+                create_module_icon(icon_name, CARD),
+                QIcon.Mode.Normal,
+                QIcon.State.On,
+            )
+            button.setIcon(icon)
+            button.setIconSize(QSize(18, 18))
             button.clicked.connect(
                 lambda checked=False, page=index: self.module_stack.setCurrentIndex(page)
             )
